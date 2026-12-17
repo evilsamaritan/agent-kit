@@ -9,7 +9,7 @@ Provider-agnostic upload flows, access control, validation, safe serving, image 
 
 ## Rules
 
-- Buckets are private. Clients reach objects only through short-lived signed URLs or an application route that checks access.
+- Buckets are private. Clients reach objects through short-lived signed URLs, an application route that checks access, or, for public assets only (avatars, hashed static files), a CDN that uses the private bucket as its origin (origin access control or the provider's equivalent).
 - The server decides the object key and binds it to the authenticated user at URL creation; it never accepts an arbitrary key from the client afterwards.
 - Uploaded bytes are untrusted until a server-side step has checked them: size, type by content, and malware scan where required.
 - User-uploaded files are served so a browser cannot execute them in your application's origin.
@@ -66,7 +66,7 @@ Client                     Server                          Object Store
 **Signed URL constraints:**
 - Short expiry: minutes for uploads, longer only for downloads that need it.
 - Content-Type fixed in the signature where the mechanism supports it (S3 POST policy or signed PUT, GCS signed URL); otherwise set it at promotion from validation.
-- **Size limit where the mechanism supports it:** an S3-style presigned POST policy (`content-length-range`) or a GCS signed URL with the `x-goog-content-length-range` header. A presigned PUT or a SAS token cannot express a range: check the size with HEAD after upload and delete or quarantine oversize objects, and keep a bucket-level or lifecycle backstop.
+- **Size limit where the mechanism supports it:** a signed policy or header that carries a size range (for example the S3 POST policy `content-length-range`). A presigned PUT or a SAS token cannot express a range: check the size with HEAD after upload and delete or quarantine oversize objects, and keep a bucket-level or lifecycle backstop.
 - Conditional create (`If-None-Match: *` or the provider's equivalent) where available, so a retry cannot overwrite another upload.
 - Downloads: `Content-Disposition: attachment` unless the type is on the inline allowlist (below).
 
@@ -158,7 +158,6 @@ Lifecycle rules move objects between tiers by age and expire temporary files.
 - **Internal or admin-only uploads** — validation still applies; scanning depends on who downloads the files.
 - **Mobile clients** — resumable uploads and background transfer; tolerate app restarts mid-upload.
 - **Regulated data** — encryption keys, residency, retention, and erasure (including variants, backups, and CDN copies) per `compliance`.
-- **Single provider, no plan to switch** — call the SDK through a narrow port owned by the application; add a second implementation only when a second provider is committed.
 
 ## Anti-Patterns
 
@@ -169,7 +168,7 @@ Lifecycle rules move objects between tiers by age and expire temporary files.
 | "Size limit" on a presigned PUT | PUT signatures cannot bound size | Signed POST policy or provider header; HEAD check otherwise |
 | Serving uploads from the app origin | Stored XSS through HTML or SVG uploads | Separate cookieless origin, `nosniff`, attachment for active types |
 | Files stored in the database | Bloat, slow backups | Object storage + metadata rows |
-| Public buckets | Data leaks | Private buckets + signed URLs |
+| Public buckets | Data leaks | Private buckets; signed URLs, or a CDN with a private origin for public assets |
 | No malware scanning for shared files | Malware distribution | Quarantine + scan, fail closed |
 | Wide storage interface wrapping every provider | Hides conditional writes, policies, multipart specifics | Narrow port with the operations the app uses |
 | No lifecycle rules | Orphaned parts and temp files bill forever | Abort and expiry rules |

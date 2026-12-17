@@ -1,12 +1,11 @@
 ---
 name: compliance
 description: "Assess privacy, data-protection, and audit obligations. Use for GDPR and UK GDPR, CCPA/CPRA, ePrivacy cookies and consent, PII, retention and erasure, data residency, EU AI Act risk classification, COPPA, and SOC2 evidence."
-user-invocable: true
 ---
 
 # Compliance: Privacy and Regulatory Engineering
 
-Turns legal obligations into engineering requirements: what to collect, on what basis, how long to keep it, how to prove it. This is engineering guidance, not legal advice; confirm interpretation with counsel for the jurisdiction. Dates, fines, and regime status change: check [enforcement-trends.md](references/enforcement-trends.md) and the regulation's current status before stating a deadline. No calendar dates are stated in this file.
+Turns legal obligations into engineering requirements: what to collect, on what basis, how long to keep it, how to prove it. This is engineering guidance, not legal advice; confirm interpretation with counsel for the jurisdiction. Dates, fines, and regime status change: check [enforcement-trends.md](references/enforcement-trends.md) and the regulation's current status before stating a deadline.
 
 ## Scope and boundaries
 
@@ -62,7 +61,7 @@ Health, biometric and genetic data, racial or ethnic origin, political or religi
 
 ### DPIA, records, processors, DPO
 
-- **DPIA (Art. 35)** is required for processing likely to be high risk: systematic profiling with significant effects, large-scale special-category data, large-scale monitoring of public areas, and new technology with high impact. Do it before launch; template in the AI Act reference.
+- **DPIA (Art. 35)** is required for processing likely to be high risk: systematic profiling with significant effects, large-scale special-category data, large-scale monitoring of public areas, and new technology with high impact. Do it before launch; the template is in the AI Act reference and is written for AI systems; drop its AI sections for other processing.
 - **Records of processing (Art. 30):** purposes, data categories, recipients, transfers, retention, security measures. Keep them current; exemptions for small organizations are narrow.
 - **Processors:** every vendor that processes personal data on your behalf needs a data processing agreement (Art. 28), a security review, and a place in the records. Sub-processor changes need notice.
 - **DPO:** required for public bodies and for core activities involving large-scale monitoring or special-category data; otherwise optional but useful.
@@ -127,7 +126,7 @@ Know where data is stored, processed, and who can access it under local law. Cur
 
 ## Privacy by design
 
-Minimization, purpose limitation, storage limitation, pseudonymization, strict defaults, transparency without dark patterns.
+Collect a field only with a recorded purpose and a retention limit; default analytics and tracking to off until consent; keep identifiers pseudonymous where the purpose allows; explain choices without dark patterns.
 
 ## Audit trail design
 

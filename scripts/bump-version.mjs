@@ -15,7 +15,7 @@ const instructions = join(root, 'AGENTS.md')
 const current = readFileSync(instructions, 'utf8')
 if (!/^# agent-kit v[^\n]+\n/.test(current)) throw new Error('AGENTS.md version header missing')
 outputs.set(instructions, current.replace(/^# agent-kit v[^\n]+/, `# agent-kit v${version}`))
-for (const relative of ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', '.codex-plugin/plugin.json', '.kimi-plugin/plugin.json']) {
+for (const relative of ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', '.codex-plugin/plugin.json']) {
   const path = join(root, relative)
   if (!existsSync(path)) throw new Error(`Manifest missing: ${relative}`)
   const data = JSON.parse(readFileSync(path, 'utf8'))

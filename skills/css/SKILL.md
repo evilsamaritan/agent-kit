@@ -1,18 +1,17 @@
 ---
 name: css
 description: "Build modern responsive CSS layouts and styles. Use for Grid/Flexbox, tokens, cascade, selectors, containers, nesting, color, transitions, or CSS animation."
-user-invocable: true
 ---
 
 # CSS
 
-Modern layout and visual systems. Logical properties by default. No `outline: none` without a visible replacement. No `px` for font sizes — use `rem`. No layout with floats — use Grid or Flexbox.
+Modern layout and visual systems. Logical properties by default.
 
 ---
 
 ## Hard Rules
 
-- Font sizes in `rem` (never `px`) — respects user's root size preference
+- Font sizes in `rem`, not `px` — respects the user's root size preference
 - Text size controlled with `clamp(min, fluid, max)` — never raw `vw`
 - Focus indicators **always visible** — if you remove the native outline, replace it
 - Use logical properties: `margin-inline`, `padding-block`, `inset-inline-start` — not `margin-left`/`right`
@@ -82,7 +81,7 @@ Modern layout and visual systems. Logical properties by default. No `outline: no
 }
 ```
 
-**Fallbacks:** `var(--color, hotpink)` — always provide a fallback for optional properties; the hotpink makes missing tokens obvious during development.
+**Fallbacks:** add one only where the property is optional by design. For a required token leave none, so a missing token fails visibly instead of being hidden.
 
 **Two-layer token system:** primitives (`--color-blue-500`, `--space-unit`) → semantic (`--color-primary`, `--space-m`). Components reference only the semantic layer.
 
@@ -118,7 +117,7 @@ Make specificity explicit instead of fighting `!important`: declare the order on
 
 ## Accessibility Boundary
 
-CSS implements visible focus, reduced motion, contrast, and target size; the thresholds and testing come from `accessibility`.
+CSS implements visible focus, reduced motion, contrast, and target size; the thresholds and testing come from `accessibility`. Use 44 px for primary touch targets; 24 px is the WCAG 2.2 AA minimum, with spacing exceptions.
 
 ```css
 :focus-visible {
@@ -126,8 +125,6 @@ CSS implements visible focus, reduced motion, contrast, and target size; the thr
   outline-offset: 2px;
 }
 
-/* 24px is the WCAG 2.2 AA minimum target size; 44px is the recommended size */
-button { min-block-size: 44px; min-inline-size: 44px; }
 ```
 
 Reduced motion is decided per animation (remove large movement, keep gentle opacity changes); a global duration reset is a last resort. Patterns: `animation.md`.
@@ -154,13 +151,8 @@ ARIA patterns, roles, and keyboard handling are **not** CSS — see `accessibili
 1. **`!important` chains.** Use cascade layers — `@layer` makes specificity intentional.
 2. **Magic numbers.** `margin-top: 37px` — use `--space-*` tokens on a consistent scale.
 3. **Layout with float/position.** Float is for text wrapping; absolute is for overlays. Grid/Flexbox is for structure.
-4. **`px` for font sizes.** Breaks user font-size preference; use `rem`.
-5. **Deep nesting.** Stay under three levels — anything deeper is a refactor signal.
-6. **Viewport units for text without `clamp`.** `font-size: 5vw` is inaccessible at extreme widths.
-7. **`outline: none` without replacement.** Kills keyboard users; see Hard Rules.
-8. **Two whole stylesheets for dark mode.** Use `color-scheme` + `light-dark()` or scoped custom properties; don't fork.
-9. **Animating layout properties.** `width`/`height`/`top`/`left` trigger reflow — animate `transform`/`opacity`.
-10. **Untokenized colors.** A hex literal in a component is a future migration.
+4. **Deep nesting.** Stay under three levels — anything deeper is a refactor signal.
+5. **Untokenized colors.** A hex literal in a component is a future migration.
 
 ---
 
@@ -170,7 +162,7 @@ ARIA patterns, roles, and keyboard handling are **not** CSS — see `accessibili
 - **accessibility** — WCAG thresholds, ARIA, keyboard navigation, screen-reader support
 - **development** — token and variant discipline: one source of truth for design values
 - **i18n** — logical properties, `dir`, writing modes for RTL/vertical scripts
-- **performance** — Core Web Vitals definitions, thresholds, and measurement (layout shift, font loading); **seo** — vitals as a ranking signal
+- **performance** — thresholds and measurement: [web-vitals.md](../performance/references/web-vitals.md); layout-shift and font-loading fixes: [frontend](../frontend/SKILL.md#ui-performance-causes-and-fixes)
 - **web** — View Transitions JavaScript API, Popover and dialog behavior, scripting
 - **design** — when the underlying decision is about design systems or UX, not CSS
 

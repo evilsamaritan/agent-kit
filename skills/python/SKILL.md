@@ -1,7 +1,6 @@
 ---
 name: python
-description: "Write or review Python. Use for .py files, pyproject.toml, typing and type checkers, dataclasses and data models, asyncio, exceptions, packaging and environments (uv, pip, poetry, conda), ruff, and pytest. Do NOT use for framework specifics such as Django or FastAPI, or for code-practice rules that hold in any language (development)."
-user-invocable: true
+description: "Write or review Python. Use for .py files, pyproject.toml, typing and type checkers, dataclasses and data models, asyncio, exceptions, packaging and environments (uv, pip, poetry, conda), ruff, and pytest. Do NOT use for framework specifics such as Django or FastAPI (use backend for service structure, this skill for the Python code, the framework's own documentation for its APIs), or for code-practice rules that hold in any language (development)."
 ---
 
 # Python
@@ -26,7 +25,7 @@ Idiomatic, typed, maintainable Python for applications, services, libraries, and
 
 Python is dynamic at runtime and statically checkable at review time. Treat annotations as a contract a type checker enforces, not as documentation. Untrusted data is parsed into typed values once, at the boundary; everything inside trusts those types.
 
-- **Names are references.** Assignment never copies. Mutating a list or dict passed in mutates the caller's object; return new values or document mutation in the name.
+- **Names are references.** Assignment never copies. Mutating a list or dict passed in mutates the caller's object; return a new value or say so in the function's name.
 - **Modules are singletons executed on first import.** Anything at module level runs at import, in import order. Keep module bodies to definitions and constants; build stateful objects in an explicit composition root (`main()`, an application factory) and pass them in.
 - **Protocols over base classes.** Structural typing (`typing.Protocol`) lets a consumer declare the capability it needs without coupling implementations to a shared base. Use an abstract base class only when you also share implementation.
 - **Explicit dependencies.** Constructor or function parameters, not globals and not `mock.patch` targets. If a test must patch a module attribute to substitute a collaborator, the collaborator should have been a parameter.
@@ -172,7 +171,7 @@ def area(shape: Shape) -> float:
             assert_never(shape)
 ```
 
-**Open family** — storage backends, notification channels, importers, payment providers. Each variant implements a `Protocol` and owns its behavior; one registration point (a dict built in the composition root, or entry points for plugins) maps keys to implementations. Consumers call the protocol method; they never test `isinstance` or compare a `kind` string. Adding a variant means adding a class and one registration line.
+**Open family** — storage backends, notification channels, importers, payment providers. Each variant implements a `Protocol` and owns its behavior; one registration point (a dict built in the composition root, or entry points for plugins) maps keys to implementations. Consumers call the protocol method, never `isinstance` or a `kind` string.
 
 ---
 
@@ -205,19 +204,14 @@ Measure before changing anything (`performance`). Python specifics:
 | # | Anti-pattern | Problem | Fix |
 |---|--------------|---------|-----|
 | 1 | `def f(items=[])` | Default shared across calls | `None` default, create inside |
-| 2 | `except Exception: pass` or bare `except:` | Hides bugs, catches `KeyboardInterrupt` (bare) | Catch a named type, or log at the boundary and re-raise |
-| 3 | `isinstance` / `kind ==` chains in consumers | Every new variant edits every consumer | `Protocol` method on the variant; `match` + `assert_never` for closed sets |
-| 4 | `match` or `if/elif` over an enum without `assert_never` | New member falls through silently | Close with `case _: assert_never(x)` |
-| 5 | `requests` or `time.sleep` inside `async def` | Blocks the whole loop | Async client, `await asyncio.sleep`, `asyncio.to_thread` |
-| 6 | Fire-and-forget `create_task` | Task garbage-collected, exception lost | Owned `TaskGroup` or stored and awaited task |
-| 7 | Catching `CancelledError` and continuing | Shutdown and timeouts stop working | Clean up, then re-raise |
-| 8 | Client or connection created at import | Untestable, breaks forked workers, slow startup | Build in the composition root, pass in |
-| 9 | `dict[str, Any]` passed through layers | No checker help, typos become runtime errors | Parse into a dataclass or `TypedDict` at the boundary |
-| 10 | `Any` or blanket `# type: ignore` | Disables checking downstream | Narrow types, `object` plus narrowing, coded ignore with reason |
-| 11 | `pip install` into the active global interpreter, or mixing installers | Unreproducible environment | Project-managed venv from the lockfile |
-| 12 | Exact pins in a library's dependencies | Unresolvable conflicts for users | Ranges in the library, pins only in application locks |
-| 13 | Comparing to singletons with `==` (`x == None`) | Overridable `__eq__`, wrong for sentinels | `x is None` |
-| 14 | Wildcard imports and circular imports patched with local imports | Hidden names, fragile load order | Explicit imports; break the cycle by moving the shared type |
+| 2 | `isinstance` / `kind ==` chains in consumers | Every new variant edits every consumer | `Protocol` method on the variant; `match` + `assert_never` for closed sets |
+| 3 | Fire-and-forget `create_task` | Task garbage-collected, exception lost | Owned `TaskGroup` or stored and awaited task |
+| 4 | Client or connection created at import | Untestable, breaks forked workers, slow startup | Build in the composition root, pass in |
+| 5 | `dict[str, Any]` passed through layers | No checker help, typos become runtime errors | Parse into a dataclass or `TypedDict` at the boundary |
+| 6 | `Any` or blanket `# type: ignore` | Disables checking downstream | Narrow types, `object` plus narrowing, coded ignore with reason |
+| 7 | Exact pins in a library's dependencies | Unresolvable conflicts for users | Ranges in the library, pins only in application locks |
+| 8 | Comparing to singletons with `==` (`x == None`) | Overridable `__eq__`, wrong for sentinels | `x is None` |
+| 9 | Wildcard imports and circular imports patched with local imports | Hidden names, fragile load order | Explicit imports; break the cycle by moving the shared type |
 
 ---
 

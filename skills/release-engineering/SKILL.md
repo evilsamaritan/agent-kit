@@ -1,7 +1,6 @@
 ---
 name: release-engineering
-description: "Design releases and rollouts. Use for versioning, changesets, feature flags, progressive rollout, rollback, deprecation windows, and release coordination."
-user-invocable: true
+description: "Design releases and rollouts. Use for versioning, changesets, feature flags, progressive rollout, rollback, deprecation windows, and release coordination. Not for pipeline syntax, caches, or runners (ci-cd)."
 ---
 
 # Release Engineering

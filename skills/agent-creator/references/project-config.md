@@ -14,7 +14,7 @@
 
 ## Purpose
 
-`.agent-kit/agents.json` is a portable build recipe, not an agent runtime. It records which reusable profession profiles and knowledge skills a project wants. The materializer compiles it into native Claude, Codex, and (opt-in) Kimi Code files.
+`.agent-kit/agents.json` is a portable build recipe, not an agent runtime. It records which reusable profession profiles and knowledge skills a project wants. The materializer compiles it into native Claude and Codex files.
 
 ## Schema
 
@@ -47,15 +47,14 @@
 | `name` | yes | Native agent name, lowercase kebab-case |
 | `profile` | yes | Bundled profession profile name |
 | `skills` | no | Exact knowledge-skill set; omitted means profile defaults. The profile's required skills are always added |
-| `runtimes` | no | Subset of `claude`, `codex`, `kimi`; omitted means `claude` and `codex` |
-| `description` | no | Project-specific responsibility, one line. With the delegation hint on, generated targets append when the host should prefer this agent over its generic subagents (Kimi: a default `whenToUse`) |
+| `runtimes` | no | Subset of `claude`, `codex`; omitted means `claude` and `codex` |
+| `description` | no | Project-specific responsibility, one line. With the delegation hint on, generated targets append when the host should prefer this agent over its generic subagents |
 | `instructions` | no | Project-specific rules rendered after the profession body as `## Project instructions`: a string, or an array of strings joined by newlines. See [Project text](#project-text-instructions-and-project-skills) |
-| `delegation_hint` | no | `false` keeps the description exactly as written and omits Kimi's default `whenToUse`. See [Delegation hint](#delegation-hint) |
+| `delegation_hint` | no | `false` keeps the description exactly as written. See [Delegation hint](#delegation-hint) |
 | `effort` | no | Portable effort override: low, medium, high, xhigh, max |
 | `access` | no | Intended access override: read-only, edits, full |
 | `claude` | no | Claude runtime overrides: `model`, `effort`, `color`, `tools`, `disallowedTools`, `maxTurns`, `memory`, `background`, `isolation`. `tools` and `disallowedTools` take tool names and `mcp__<server>` patterns only; see below |
 | `codex` | no | Codex runtime overrides: `model`, `effort`, `sandbox_mode` |
-| `kimi` | no | Kimi runtime overrides: `whenToUse`, `tools`, `disallowedTools`, `subagents` (no model or effort fields exist) |
 
 ## Composition rules
 
@@ -82,13 +81,13 @@ Keep `instructions` to rules, not knowledge: a few lines to a short list. Put a 
 
 ## Delegation hint
 
-By default a generated description ends with when the host should prefer this agent over its generic subagents (Kimi: a default `whenToUse`), so a host that picks subagents by description routes the project's work to the composed agent. Set `delegation_hint: false` when that routing is unwanted:
+By default a generated description ends with when the host should prefer this agent over its generic subagents, so a host that picks subagents by description routes the project's work to the composed agent. Set `delegation_hint: false` when that routing is unwanted:
 
 - the project runs every delegation through its own runner (a Workflow script or a hook that names agent types), so the host's own picking would bypass it;
 - many agents share one area and the hints would make the host pick among near-duplicates;
 - the description list itself is a context cost the project wants to keep minimal.
 
-The top-level field sets the project default; a per-agent value overrides it. With the hint off, the description is written exactly as given and Kimi gets `whenToUse` only when `kimi.whenToUse` sets one. Turning the hint off or on is a description change, so `--dry-run` reports it and `--check` fails until targets are regenerated.
+The top-level field sets the project default; a per-agent value overrides it. With the hint off, the description is written exactly as given. Turning the hint off or on is a description change, so `--dry-run` reports it and `--check` fails until targets are regenerated.
 
 Hand-written Claude agents are outside the materializer: quote a hand-written `description` that contains `#` (YAML reads an unquoted ` #` as a comment and truncates the value); generated descriptions are always quoted.
 
@@ -98,17 +97,16 @@ Hand-written Claude agents are outside the materializer: quote a hand-written `d
 |---------|--------|-------------|
 | Claude Code | `.claude/agents/<name>.md` | body → prompt, skills → `skills` (skill ids) and the selected-sources list, effort/model/tools → frontmatter |
 | Codex | `.codex/agents/<name>.toml` | body and selected skills → `developer_instructions`, effort → `model_reasoning_effort`, access → `sandbox_mode` (no `skills.config`) |
-| Kimi Code | `.kimi-code/agents/<name>.md` | full system prompt: Kimi's `${base_prompt}` (its rules, AGENTS.md, skill index, working directory), then the body, selected skill names, and a handoff; access → explicit `tools`; effort and model are not applied |
 
 Every selected skill is written in a form the host resolves inside each user's own installation:
 
-| Skill | Claude Code | Codex | Kimi Code |
-|-------|-------------|-------|-----------|
-| Agent Kit library | `agent-kit:<skill>` | `agent-kit:<skill>` | `<skill>` |
-| Project skill the host discovers | `<skill>` in `.claude/skills/` | `<skill>` in `.agents/skills/` | `<skill>` in `.kimi-code/skills/` or `.agents/skills/` |
-| Other project skill | project-relative path | project-relative path | — |
+| Skill | Claude Code | Codex |
+|-------|-------------|-------|
+| Agent Kit library | `agent-kit:<skill>` | `agent-kit:<skill>` |
+| Project skill the host discovers | `<skill>` in `.claude/skills/` | `<skill>` in `.agents/skills/` |
+| Other project skill | project-relative path | project-relative path |
 
-Targets refer to skills by host identifier or project-relative path, so they work wherever Agent Kit is installed. A host without Agent Kit skips the library skills (Claude logs a debug warning, Codex and Kimi omit them from the skill list).
+Targets refer to skills by host identifier or project-relative path, so they work wherever Agent Kit is installed. A host without Agent Kit skips the library skills (Claude logs a debug warning, Codex omits them from the skill list).
 
 Generated files carry an Agent Kit marker and `agent-kit-metadata` with a fingerprint of the resolved composition. It changes only when the agent does, so a kit upgrade leaves an unchanged agent's file untouched. The materializer may overwrite or prune only marked files.
 

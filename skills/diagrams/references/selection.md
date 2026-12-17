@@ -1,6 +1,6 @@
 # View and Notation Selection
 
-Choose the view from the reader's question, then check that the project's language can state it. This is the single notation table for Agent Kit; other skills link here instead of repeating it.
+Choose the view from the reader's question, then check that the project's language can state it.
 
 ## Contents
 
@@ -76,9 +76,5 @@ Use text or a table when the content is a short unordered list, depends on exact
 
 ## Failure modes
 
-- **Data-shape determinism** — timestamps do not always need a timeline; categories do not always need a pie.
-- **Mixed relationship types** — containment, calls, data flow, and deployment as identical arrows.
-- **False sequence** — layout suggests time where items are unordered.
-- **False hierarchy** — vertical alignment suggests ownership that does not exist.
 - **Complete-map bias** — every available node instead of the evidence the question needs.
 - **Unfair comparison** — options drawn at different scales or with different criteria.

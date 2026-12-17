@@ -15,7 +15,7 @@ Depth for the backend skill. Adapt the pseudocode to the project's language and 
 
 ## Wiring and Scopes
 
-One composition root constructs everything and passes it in. Hand-wiring is the default; a container is a mechanism and follows `development`'s mechanism rule.
+One composition root constructs everything and passes it in. Hand-wiring is the default; a container is a mechanism, and [`development`](../../development/SKILL.md#practice) allows one only for variation that exists or is committed.
 
 ```
 config   = loadAndValidateConfig(env)            // app scope
@@ -38,7 +38,7 @@ perRequest(req):                                 // request scope
 Common mistakes:
 - Circular construction → one of the two services owns too much; split it.
 - Constructing clients inside handlers → new pools per request, exhausted connections.
-- A background task started from a request that keeps the request scope → it reads a closed transaction or a stale caller. Give it its own owner (`development` rule 5).
+- A background task started from a request that keeps the request scope → it reads a closed transaction or a stale caller. Give it its own owner ([development](../../development/SKILL.md#core-rules): async work has an owner).
 
 ---
 
@@ -88,7 +88,7 @@ The mapper decides the code once; handlers return or throw typed errors and neve
 Extract credentials, validate, attach the caller to the request context. A missing or invalid credential is 401; token validation rules and response headers: `auth`.
 
 **Rate limiting**
-Identify the client (key, user, or address), check the budget, return 429 with `Retry-After` when exceeded. Placed before authentication so credential checks cannot be flooded. Header contract: `api-design`.
+Check the budget, return 429 with `Retry-After` when exceeded. Before authentication the client is an address or a presented key; that limit stops credential flooding. The per-user or per-tenant budget is checked after authentication. Header contract: `api-design`.
 
 ---
 

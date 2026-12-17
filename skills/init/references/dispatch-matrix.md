@@ -38,7 +38,18 @@ Only signals that change the selected skills are listed. A language with a skill
 | Kubernetes manifests, `Chart.yaml`, `kustomization.yaml` | `kubernetes` |
 | Infrastructure-as-code files | no dedicated skill; a `devops` responsibility with `ci-cd` and `release-engineering` for the delivery side |
 | Workspace markers (`pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `go.work`, a Cargo or Gradle multi-project) | several responsibilities; consider `architect` |
-| `.claude/`, `.codex/`, `.kimi-code/` | the matching runtime targets |
+| Payment provider SDK, webhook handlers, checkout or subscription code | `payments` |
+| WebSocket, SSE or socket.io dependencies, pub/sub fan-out | `realtime` |
+| Search-engine client (Elasticsearch, OpenSearch, Meilisearch, Typesense), search endpoints | `search` |
+| i18next, FormatJS, `.po`, `.arb`, `.xlf` catalogs | `i18n` |
+| Object-storage SDK (S3, GCS), upload routes, presigned URLs | `file-storage` |
+| Reverse-proxy (nginx, Caddy), DNS or TLS configuration | `networking` |
+| Sitemap, `robots.txt`, structured-data or meta-tag work | `seo` |
+| `src/{app,pages,widgets,features,entities,shared}` layout | `feature-sliced-design` |
+| `.obsidian/` | `obsidian` |
+| `.claude/`, `.codex/` | the matching runtime targets |
+
+Deliberate gaps, so a missing skill reads as chosen: infrastructure-as-code and cloud provisioning, git workflow (commits, branching, history), and LLM-application engineering (prompts, RAG, evals) have no skill; those agents get `development` plus the nearest zone skills.
 
 ## Responsibility mapping
 
@@ -47,7 +58,7 @@ Only signals that change the selected skills are listed. A language with a skill
 | architect | Cross-package contracts, major design decisions, recurring problems with a shared cause, architecture reviews, or decision records recur |
 | developer | Implementation owns UI, service, runtime, library, or other code; select knowledge for the responsibility |
 | tester | Test authoring or auditing is a recurring independent responsibility |
-| reviewer | Independent code review is routinely delegated. A recurring security review is a second reviewer instance with `security` (plus `auth` or `compliance` when in scope); do not add it only because every project needs secure code |
+| reviewer | Independent code review is routinely delegated; compose it with `review` (defects) and add `refactoring` only for a structural assignment. A recurring security review is a second reviewer instance with `security` (plus `auth` or `compliance` when in scope); do not add it only because every project needs secure code |
 | devops | Deployment, CI, containers, or infrastructure live in this repository |
 | sre | SLOs, incidents, operational readiness, or reliability reviews recur |
 | researcher | Benchmarks, performance profiles, spikes, or feasibility checks recur and decide design choices; the work runs in scratch and must not touch the repository |
@@ -60,4 +71,5 @@ Only signals that change the selected skills are listed. A language with a skill
 - Small single-stack applications usually need one or two project agents (see the recipes' Project shapes); a small project can use the main session directly.
 - Full-stack or polyglot monorepos may need one developer instance per real boundary.
 - Do not configure several identical agents for concurrency; the orchestrator can spawn multiple instances of one native agent.
+- Do not add an instance of a profile only to change model or effort, and prefer the host's built-in read-only agent for search: see the recipes' [Project shapes](../../agent-creator/references/project-agent-recipes.md#project-shapes).
 - Do not preload a skill merely because it might become relevant once. Runtime discovery handles occasional knowledge.

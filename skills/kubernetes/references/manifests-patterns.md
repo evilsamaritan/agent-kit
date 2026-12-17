@@ -2,35 +2,15 @@
 
 ## Table of Contents
 
-- [Labeling Conventions](#labeling-conventions)
 - [Deployment Patterns](#deployment-patterns)
 - [Native Sidecar Containers](#native-sidecar-containers)
-- [Service Patterns](#service-patterns)
-- [ConfigMap and Secret Patterns](#configmap--secret-patterns)
+- [Secret Patterns](#secret-patterns)
 - [Ingress Patterns (Legacy)](#ingress-patterns-legacy)
 - [Job and CronJob Patterns](#job--cronjob-patterns)
 - [PodDisruptionBudget](#poddisruptionbudget)
 - [Resource Quotas and LimitRanges](#resource-quotas--limitranges)
 - [Pod Security Standards](#pod-security-standards)
-
----
-
-## Labeling Conventions
-
-### Standard Labels
-
-```yaml
-metadata:
-  labels:
-    app.kubernetes.io/name: api
-    app.kubernetes.io/instance: api-production
-    app.kubernetes.io/version: "1.2.3"
-    app.kubernetes.io/component: backend
-    app.kubernetes.io/part-of: my-platform
-    app.kubernetes.io/managed-by: helm
-```
-
-Use standard labels consistently. They enable filtering, monitoring dashboards, and service mesh policies.
+- [Volatile facts](#volatile-facts)
 
 ---
 
@@ -38,70 +18,29 @@ Use standard labels consistently. They enable filtering, monitoring dashboards, 
 
 ### Production Deployment
 
+Start from the Minimal Production Deployment in [SKILL.md](../SKILL.md#minimal-production-deployment) (security contexts, probes, resources, topology spread) and add the parts below.
+
 ```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: api
-  labels:
-    app.kubernetes.io/name: api
 spec:
-  replicas: 3
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 1
       maxSurge: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: api
   template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: api
     spec:
-      serviceAccountName: api-sa
       terminationGracePeriodSeconds: 30     # must exceed preStop delay + app drain time
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
         fsGroup: 10001
-        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
-          image: registry.example.com/api:1.2.3@sha256:<digest>
-          imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 8080
-              name: http
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities: { drop: ["ALL"] }
-            readOnlyRootFilesystem: true      # recommended extra; mount emptyDir where the app writes
-          env:
-            - name: LOG_LEVEL
-              value: info
           envFrom:
             - configMapRef:
                 name: api-config
           volumeMounts:
             - { name: db-credentials, mountPath: /run/secrets/db, readOnly: true }
-            - { name: tmp, mountPath: /tmp }
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              memory: 512Mi
-          readinessProbe:
-            httpGet: { path: /readyz, port: http }
-            periodSeconds: 5
-            failureThreshold: 3
-          startupProbe:
-            httpGet: { path: /readyz, port: http }
-            periodSeconds: 5
-            failureThreshold: 30              # 5 * 30 = 150s max startup time
+            - { name: tmp, mountPath: /tmp }  # emptyDir where the app writes, with readOnlyRootFilesystem
           lifecycle:
             preStop:
               sleep: { seconds: 5 }           # native sleep: works on shell-less images
@@ -118,28 +57,17 @@ Prefer mounting secrets as files over `secretKeyRef` env vars: env vars leak int
 
 On termination the pod is removed from endpoints while `SIGTERM` is sent, and the two race: load balancers and kube-proxy may keep sending traffic for a few seconds. A short `preStop` delay lets endpoint removal propagate before the app starts refusing connections; the app then drains in-flight work on `SIGTERM`.
 
-- `preStop: { sleep: { seconds: N } }` is the native form (beta and on by default since 1.30, GA in 1.34). It needs no shell, so it works on distroless and scratch images. On older clusters, fall back to `exec: { command: ["sh", "-c", "sleep 5"] }`, which fails on shell-less images.
+- `preStop: { sleep: { seconds: N } }` is the native form (version status: [Volatile facts](#volatile-facts)). It needs no shell, so it works on distroless and scratch images. On older clusters, fall back to `exec: { command: ["sh", "-c", "sleep 5"] }`, which fails on shell-less images.
 - Set `terminationGracePeriodSeconds` greater than `preStop` delay plus the app's drain time; the preStop time counts against it.
 - Shutdown semantics (readiness flip, drain order, timeouts): `reliability`; app-side handling: `backend`.
 
-### Probe Guide
-
-| Probe | Purpose | Use |
-|-------|---------|-----|
-| `startupProbe` | Gates the other probes during boot | Slow starters (more than about 10s) |
-| `readinessProbe` | Gates traffic routing | Always; checks "can serve", not shared dependencies |
-| `livenessProbe` | Restarts a wedged process | Optional; only for failures a restart fixes; never check dependencies |
-
-- Startup runs first and disables liveness and readiness until it succeeds.
-- Readiness failure removes the pod from Service endpoints without a restart.
-- Liveness failure restarts the container, so a liveness check that touches a database turns a database outage into a restart storm.
-- Use `/livez` and `/readyz` as separate endpoints. Policy and design: `reliability`.
+Headless Service for StatefulSet DNS: `clusterIP: None` returns pod IPs, each pod gets `<pod>-<n>.<service>.<namespace>.svc.cluster.local`.
 
 ---
 
 ## Native Sidecar Containers
 
-Native sidecar containers (GA since Kubernetes 1.33) are declared via `initContainers` with `restartPolicy: Always`.
+Native sidecar containers are declared via `initContainers` with `restartPolicy: Always`.
 
 ### Full Example with Sidecar
 
@@ -207,71 +135,7 @@ Do not run schema migrations in an init container: every replica would migrate o
 
 ---
 
-## Service Patterns
-
-### ClusterIP (Internal)
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: api
-spec:
-  type: ClusterIP
-  selector:
-    app.kubernetes.io/name: api
-  ports:
-    - port: 80
-      targetPort: http
-      protocol: TCP
-```
-
-### Headless Service (StatefulSet DNS)
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: db-headless
-spec:
-  type: ClusterIP
-  clusterIP: None  # Headless — returns pod IPs directly
-  selector:
-    app.kubernetes.io/name: db
-  ports:
-    - port: 5432
-```
-
-Each pod gets a DNS entry: `db-0.db-headless.namespace.svc.cluster.local`
-
----
-
-## ConfigMap & Secret Patterns
-
-### ConfigMap from Files
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: api-config
-data:
-  DATABASE_HOST: db.default.svc.cluster.local
-  DATABASE_PORT: "5432"
-  LOG_LEVEL: info
----
-# Mount as file
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: nginx-config
-data:
-  nginx.conf: |
-    server {
-      listen 80;
-      location / { proxy_pass http://api:8080; }
-    }
-```
+## Secret Patterns
 
 ### External Secrets (Recommended for Production)
 
@@ -295,13 +159,13 @@ spec:
         property: password
 ```
 
-ESO API versions track the operator release: `v1beta1` stopped being served in v0.17.0, so use `external-secrets.io/v1` for `ExternalSecret`, `SecretStore`, and `ClusterSecretStore`, and check the installed CRD versions (`kubectl get crd externalsecrets.external-secrets.io -o jsonpath='{.spec.versions[*].name}'`).
+ESO API versions track the operator release (see [Volatile facts](#volatile-facts)); use `external-secrets.io/v1` for `ExternalSecret`, `SecretStore`, and `ClusterSecretStore`, and check the installed CRD versions (`kubectl get crd externalsecrets.external-secrets.io -o jsonpath='{.spec.versions[*].name}'`).
 
 ---
 
 ## Ingress Patterns (Legacy)
 
-> **Note:** the ingress-nginx controller was retired and archived in March 2026: existing installs keep running but receive no further fixes, including security fixes. The Ingress API itself remains supported but frozen. Use Gateway API for new work; see [operators-gateway.md](operators-gateway.md) for migration. Both can coexist during migration.
+> **Note:** the Ingress API is frozen; use Gateway API for new work (migration: [operators-gateway.md](operators-gateway.md)). Controller retirement status: `networking` Volatile Facts. Both can coexist during migration.
 
 ### Ingress with TLS (existing clusters)
 
@@ -330,23 +194,6 @@ spec:
                 port: { number: 80 }
 ```
 
-### Path-Based Routing
-
-```yaml
-rules:
-  - host: example.com
-    http:
-      paths:
-        - path: /api
-          pathType: Prefix
-          backend:
-            service: { name: api, port: { number: 80 } }
-        - path: /
-          pathType: Prefix
-          backend:
-            service: { name: frontend, port: { number: 80 } }
-```
-
 ---
 
 ## Job & CronJob Patterns
@@ -364,10 +211,16 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
       containers:
         - name: migrate
-          image: registry.example.com/api:1.2.3
+          image: registry.example.com/api:1.2.3@sha256:<digest>
           command: ["npm", "run", "migrate"]
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
           envFrom:
             - secretRef: { name: db-credentials }
 ```
@@ -389,10 +242,15 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          securityContext: { runAsNonRoot: true, runAsUser: 999, fsGroup: 999 }   # the postgres image's non-root user
           containers:
             - name: backup
-              image: postgres:17
+              image: postgres:17@sha256:<digest>
               command: ["pg_dump", "-Fc", "-f", "/backups/backup.dump"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+                seccompProfile: { type: RuntimeDefault }
               volumeMounts:
                 - name: backups
                   mountPath: /backups
@@ -411,56 +269,21 @@ kind: PodDisruptionBudget
 metadata:
   name: api-pdb
 spec:
-  minAvailable: 2        # Or use maxUnavailable: 1
+  maxUnavailable: 1      # or minAvailable below the replica count
   selector:
     matchLabels:
       app.kubernetes.io/name: api
 ```
 
-Always create PDBs for production workloads. Prevents node drain from taking down too many replicas.
+Create a PDB for production workloads with 2 or more replicas: it stops a node drain from taking down too many at once. On a single-replica workload `minAvailable: 1` (or `maxUnavailable: 0`) blocks every drain and cluster upgrade, so skip the PDB there. It guards voluntary disruption only; node loss needs the topology spread in [SKILL.md](../SKILL.md#hard-rules).
 
 ---
 
 ## Resource Quotas & LimitRanges
 
-### Namespace Resource Quota
-
-```yaml
-apiVersion: v1
-kind: ResourceQuota
-metadata:
-  name: team-quota
-  namespace: team-a
-spec:
-  hard:
-    requests.cpu: "10"
-    requests.memory: 20Gi
-    limits.memory: 40Gi
-    pods: "50"
-    services: "20"
-```
-
 A quota on `limits.cpu` forces every container to declare a CPU limit; quota `requests.cpu` and memory limits instead unless CPU limits are wanted.
 
-### Default Container Requests and Memory Limits
-
-```yaml
-apiVersion: v1
-kind: LimitRange
-metadata:
-  name: default-limits
-  namespace: team-a
-spec:
-  limits:
-    - type: Container
-      defaultRequest:
-        memory: 128Mi
-        cpu: 100m
-      default:
-        memory: 256Mi
-      max:
-        memory: 2Gi
-```
+A LimitRange supplies default requests and a default memory limit to containers that omit them.
 
 Do not set `default` or `max` for CPU unless CPU limits are intended: they inject a CPU limit into every container that lacks one.
 
@@ -479,10 +302,14 @@ metadata:
     pod-security.kubernetes.io/warn: restricted
 ```
 
-| Level | Restrictions |
-|-------|-------------|
-| `privileged` | No restrictions |
-| `baseline` | Blocks known privilege escalations (host namespaces, privileged containers, most capabilities) |
-| `restricted` | Hardened: `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, drop `ALL` capabilities (only `NET_BIND_SERVICE` may be added), seccomp `RuntimeDefault` or `Localhost`, restricted volume types, no host access |
+`restricted` requires `runAsNonRoot`, no privilege escalation, `drop: [ALL]` capabilities (only `NET_BIND_SERVICE` may be added back), seccomp `RuntimeDefault` or `Localhost`, restricted volume types and no host namespaces. A read-only root filesystem is not required by `restricted`; it is a recommended extra. The `enforce`, `audit`, and `warn` modes can use different levels, so roll out with `warn` and `audit` first.
 
-A read-only root filesystem is not required by `restricted`; it is a recommended extra. The `enforce`, `audit`, and `warn` modes can use different levels, so roll out with `warn` and `audit` first.
+---
+
+## Volatile facts
+
+Unverified: the source text carried no date. Check against the cluster and release notes before stating any of these.
+
+- `preStop.sleep` is beta and on by default since Kubernetes 1.30, GA in 1.34.
+- Native sidecars are GA since Kubernetes 1.33.
+- External Secrets Operator: `v1beta1` stopped being served in v0.17.0.

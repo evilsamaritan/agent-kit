@@ -58,7 +58,7 @@ Mermaid and D2 are both reasonable primary languages; no language is a global de
 5. **Label consequential edges with a verb** (`calls`, `publishes`, `reads`, `owns`). One relationship kind per line style in a diagram.
 6. **Containment means containment.** Use nesting or subgraphs only for real ownership, trust, or deployment scope.
 7. **One question, one dominant direction.** Arrows that must cross repeatedly usually mean two views.
-8. **Say what it is.** Put a precise title or question, scope, status (current, proposed, transitional), a one-sentence takeaway, and a textual equivalent for consequential relationships next to the diagram.
+8. **Say what it is.** For a consequential or committed diagram, put a precise title phrased as the question it answers, scope and abstraction level, status (current, proposed, transitional, retiring; a word, not only a color), a one-sentence takeaway, a legend when line styles or colors carry meaning, and a textual equivalent of consequential relationships, cardinality, or failure paths (screen readers and plain-text diffs depend on it). A small diagram in chat needs a one-line caption.
 9. **Never switch languages silently.** If a host cannot render the chosen language, compile SVG and link the source; do not rewrite D2 as Mermaid to make a preview appear.
 10. **Compile locally.** Use the project's pinned tool. Do not send source to a public rendering service unless the user asks for it.
 11. **Report what was verified.** Syntax checked, compiled with exit status 0, and rendered output inspected are three different claims.
@@ -111,16 +111,10 @@ Details, handoff, and review checklists: [source-contract.md](references/source-
 ## Anti-Patterns
 
 - **Tool-first selection** — the view is chosen because the renderer supports it. Start from the reader's question.
-- **Renderer-driven design** — boxes are merged or edges dropped because a layout looked crowded. Split the view instead.
-- **Silent conversion** — supplied D2 becomes Mermaid for a preview. Compile the original.
-- **Two topologies** — a hand-made compact diagram next to the real one. Re-run the same source with `direction: down` or a compact layout parameter.
-- **Hand-edited SVG** — fixes vanish at the next compile and the source lies. Change the source or the parameters.
 - **Hairball** — a full generated graph nobody can read. Filter to the decision.
-- **Mixed arrows** — calls, data flow, containment, and deployment drawn with one line style.
 - **False order or hierarchy** — layout implies sequence or ownership that does not exist.
 - **Prose in boxes** — sentences arranged as nodes with no relationships between them.
 - **Flattened UML** — guards, fragments, or multiplicities approximated with generic arrows when the model needs them.
-- **Remote rendering by default** — architecture source sent to a public service to avoid installing a tool.
 
 ## Related Knowledge
 

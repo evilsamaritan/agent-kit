@@ -48,11 +48,11 @@ If an agent needs all three, split the work across contexts with a deterministic
 ### Controls that hold
 
 1. **Deterministic authorization on every tool call**, enforced in code outside the model, against the end user's permissions and a per-tool allowlist.
-2. **Per-tool, scoped credentials**, no shared admin tokens; short-lived where possible.
+2. **Per-tool, scoped credentials**, no shared admin tokens; short-lived where possible. Least agency: grant the minimum autonomy the task needs.
 3. **Human approval for irreversible, financial, or externally visible actions.**
 4. **Egress control**: restrict domains the agent can reach and block data-bearing URLs in rendered output.
-5. **Structured interfaces**: parse model output into a schema, validate, then act on the validated data.
-6. **Bounded execution**: token, time, and action limits per run; kill switch.
+5. **Structured interfaces**: parse model output into a schema, validate, then act on the validated data; use allowlists for any model-selected action or tool call.
+6. **Bounded execution**: token, time, and action limits per run; kill switch. Isolation: sandboxed runs with no production secrets.
 7. **Audit log** of every tool call, its inputs, outputs, and the identity it ran as.
 
 ### Detection and noise reduction (not prevention)
@@ -70,11 +70,7 @@ LLM output is **untrusted input** from a security perspective. Never:
 - Make authorization decisions based on LLM classification alone
 - Pass LLM output to shell commands without validation
 
-**Safe patterns:**
-- Parse LLM output into structured data, validate the structure, then act on validated data
-- Use allowlists for any LLM-selected actions or tool calls
-- Apply the same input validation to LLM output as to user input
-- Log all LLM-generated actions for audit
+Apply the same input validation to model output as to user input, and log model-generated actions for audit (see controls above).
 
 ---
 
@@ -96,15 +92,6 @@ OWASP Top 10 for Agentic Applications (2026), ASI01 to ASI10:
 | ASI10 | Rogue Agents |
 
 The containment decision and controls above address most of these: scoped credentials and deterministic authorization (ASI02, ASI03), egress control and approval gates (ASI01, ASI05), isolation of memory and inter-agent channels with authentication (ASI06, ASI07), pinned and verified tools, models, and plugins (ASI04), bounded execution and kill switches (ASI08, ASI10), and honest confidence and review steps for users (ASI09).
-
-### Design principles
-
-1. **Least agency** — the minimum autonomy the task needs.
-2. **Scoped credentials** per tool.
-3. **Human-in-the-loop** for destructive, financial, or irreversible actions.
-4. **Audit trail** of every tool call, decision, and outcome.
-5. **Bounded execution** — token, time, and action limits.
-6. **Isolation** — sandboxed runs with no production secrets.
 
 ---
 

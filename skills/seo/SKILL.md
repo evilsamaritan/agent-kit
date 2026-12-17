@@ -1,7 +1,6 @@
 ---
 name: seo
 description: "Implement SEO (search engine optimization) for web pages: titles and meta descriptions, canonical URLs, Open Graph, JSON-LD structured data, robots.txt, sitemaps, hreflang, indexing and crawlability, AI crawlers. Not in-app search (search), not rendering performance (performance), not locale routing (i18n)."
-user-invocable: true
 ---
 
 # SEO
@@ -61,7 +60,7 @@ Mark up what is visibly on the page, using schema.org types that still produce a
 | `LocalBusiness` | Local businesses: address, hours |
 | `Review`, `VideoObject`, `Event`, `JobPosting` | When the page is that thing |
 
-Rich-result eligibility is volatile: Google has retired several features (FAQ and HowTo results, the WebSite sitelinks search box among them). The engine's structured-data gallery lists what still produces a visual feature; see the retired-features note in [seo-patterns.md](references/seo-patterns.md). `FAQPage` stays valid vocabulary but earns no Google rich result. Markup that contradicts the visible page (stale price, wrong availability) is worse than none. Validate with the Rich Results Test and the schema.org validator.
+Rich-result eligibility is volatile: engines retire features. The engine's structured-data gallery lists what still produces a visual feature; the retired and limited features are in [seo-patterns.md](references/seo-patterns.md). `FAQPage` stays valid vocabulary but earns no Google rich result. Markup that contradicts the visible page (stale price, wrong availability) is worse than none. Validate with the Rich Results Test and the schema.org validator.
 
 ## robots.txt, sitemaps, indexing
 
@@ -87,7 +86,7 @@ Each language or region variant lists all variants including itself, plus `x-def
 
 ## Core Web Vitals
 
-Core Web Vitals are a page-experience ranking signal, one among many and never a substitute for relevant content. Definitions, thresholds, and field-data measurement belong to `performance`, UI causes and fixes to `frontend`; for SEO, read the field data in Search Console and treat lab scores as diagnostics.
+Core Web Vitals are a page-experience ranking signal, one among many and never a substitute for relevant content. Definitions, thresholds, and field-data measurement: [web-vitals.md](../performance/references/web-vitals.md); UI causes and fixes: [frontend](../frontend/SKILL.md#ui-performance-causes-and-fixes); for SEO, read the field data in Search Console and treat lab scores as diagnostics.
 
 ## AI search and AI crawlers
 
@@ -112,7 +111,7 @@ AI answer features rely on the same crawlable, accurate, helpful content. Keep s
 ## Related knowledge
 
 - `i18n`: locale routing and language negotiation behind hreflang
-- `performance`: Core Web Vitals definitions and measurement; `frontend`: their UI causes and fixes
+- `performance`: vitals definitions, thresholds and measurement; `frontend`: their UI causes and fixes
 - `html`: semantic structure, headings, image attributes
 - `web`: HTTP header mechanics (conditional requests, `Vary`, `X-Robots-Tag` delivery)
 - `api-design`: status codes and redirects

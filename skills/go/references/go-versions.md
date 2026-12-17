@@ -1,6 +1,6 @@
 # Go Versions
 
-Features that change decisions, by the release that introduced them. Read the `go` directive in `go.mod` first: language features follow the `go` directive, library features follow the toolchain that builds the module, and a feature newer than the directive's version is a compile error or silently different behavior. As of 2026-10-06 the latest stable release is Go 1.27 (2026-08-19); the notes below come from the official release notes at go.dev/doc (go1.24 to go1.27).
+Features that change decisions, by the release that introduced them. Read the `go` directive in `go.mod` first: language features follow the `go` directive, library features follow the toolchain that builds the module, and a feature newer than the directive's version is a compile error or silently different behavior. Written as of 2026-10-06, when the latest stable release was Go 1.27 (2026-08-19); verify the current release at go.dev/doc/devel/release. The notes below come from the official release notes at go.dev/doc (go1.24 to go1.27).
 
 ## Contents
 

@@ -172,8 +172,7 @@ app.get('/callback', async (req, res) => {
 
 ## Refreshing Tokens in Browser Apps
 
-- **With a BFF (default):** the BFF refreshes server-side when the access token is near expiry; the browser only sees its session cookie. No refresh token or access token in JavaScript.
-- **SPA without a BFF (fallback):** the access token stays in memory; the refresh token is rotated on every use with reuse detection and should be sender-constrained (DPoP) where the authorization server supports it. It is never written to web storage. Hidden-iframe silent renew (`prompt=none`) depends on third-party cookies and fails in browsers that block them.
+Where tokens live and how each app type refreshes them: [token-patterns.md](token-patterns.md#token-storage-strategies). Hidden-iframe silent renew (`prompt=none`) depends on third-party cookies and fails in browsers that block them.
 
 ---
 
@@ -216,16 +215,6 @@ API call:       GET /resource      + Authorization: DPoP <access token> + DPoP: 
 - Include `nonce` parameter in authorization request
 - Verify `nonce` claim in returned ID token matches
 - Prevents ID token replay attacks
-
-### Token Storage Security
-| Storage | XSS Safe | CSRF Safe | Recommendation |
-|---------|----------|-----------|----------------|
-| httpOnly cookie | Yes | No (need SameSite) | Best for web apps |
-| In-memory variable | Partly (XSS can still use it while the page runs) | Yes | SPA fallback for access tokens |
-| localStorage | No | Yes | Never for tokens |
-| sessionStorage | No | Yes | Never for tokens |
-
-Default for browser apps: a BFF holding tokens server-side and an httpOnly + Secure + SameSite session cookie. Without a BFF: see [Refreshing Tokens in Browser Apps](#refreshing-tokens-in-browser-apps).
 
 ### State and Nonce Comparison
 Compare `state` in constant time and delete it from the session after one use; verify `nonce` inside the validated ID token.

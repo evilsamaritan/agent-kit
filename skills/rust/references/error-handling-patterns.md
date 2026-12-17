@@ -74,7 +74,7 @@ pub async fn run_job(config: &Config) -> Result<()> {
 ```
 
 Rules:
-- Add `.context()` at every `?` — the error chain is your stacktrace substitute
+- Add `.context()` where an error crosses a layer boundary or where the failing step is not obvious from the callee's own message; a bare `?` is fine when the callee's error already names the operation
 - Use `.with_context(|| ...)` (lazy) when the message involves allocation
 - `anyhow::bail!("message")` is shorthand for `return Err(anyhow!("message"))`
 - `anyhow::ensure!(condition, "message")` is shorthand for if-then-bail
@@ -185,13 +185,11 @@ pub fn parse(s: &str) -> Result<Config, Box<dyn Error>>
 
 ## Error Handling Review Checklist
 
-Use during code review or before marking implementation complete:
+Use during code review or before marking implementation complete (the `.unwrap()` and library `Box<dyn Error>` rules are in SKILL.md):
 
-- [ ] No `.unwrap()` or `.expect()` on fallible input; `.expect("invariant")` only where the contract excludes the state
 - [ ] Context is added with `.context(...)` or equivalent where an error crosses a layer boundary
 - [ ] Error types are `Send + 'static` (and `Sync` where shared) when they cross async tasks
 - [ ] Library code returns typed errors (not `anyhow::Error`)
 - [ ] All error variants are necessary — no "catch-all" variants hiding details
 - [ ] `#[from]` conversions don't silently swallow context
 - [ ] No `todo!()` / `unimplemented!()` in production paths
-- [ ] No `Box<dyn Error>` return types in library code — use `thiserror` enum

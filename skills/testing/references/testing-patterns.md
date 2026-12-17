@@ -125,34 +125,13 @@ Schema change -> both sides must update
 
 ## Mutation Testing
 
-### What it solves
-
-Code coverage measures which lines execute during tests. Mutation testing measures whether tests actually detect bugs. 100% coverage with no assertions = 0% mutation kill rate.
-
-### How it works
-
-1. Tool creates a "mutant" — a small code change (e.g., `>` becomes `>=`, `true` becomes `false`)
-2. Tool runs the test suite against the mutant
-3. If a test fails -> mutant is "killed" (good — tests caught the bug)
-4. If all tests pass -> mutant "survived" (bad — tests missed a real bug)
-5. Mutation score = killed / total
-
-### Common mutation operators
-
-| Category | Original | Mutant | What it tests |
-|----------|----------|--------|---------------|
-| Comparison | `a > b` | `a >= b` | Boundary conditions |
-| Arithmetic | `a + b` | `a - b` | Mathematical correctness |
-| Boolean | `true` | `false` | Condition coverage |
-| Return | `return x` | `return null` | Return value assertions |
-| Negation | `if (condition)` | `if (!condition)` | Branch coverage |
-| Remove | `doSomething()` | (deleted) | Side effect verification |
+Mutation testing changes the code in small ways (`>` to `>=`, `true` to `false`, a deleted call) and reruns the suite. A mutant that survives marks an assertion the suite lacks; line coverage cannot show that.
 
 ### When to use
 
 - Critical business logic (financial calculations, auth logic, state machines)
 - After reaching high line coverage but suspecting weak assertions
-- Code review: verify new tests actually detect the bugs they claim to prevent
+- Review: verify that new tests detect the bugs they claim to prevent
 
 ### When NOT to use
 
@@ -171,23 +150,7 @@ Code coverage measures which lines execute during tests. Mutation testing measur
 
 ## Property-Based Testing
 
-### What it solves
-
-Example-based tests verify specific inputs you thought of. Property-based tests verify invariants across thousands of randomly generated inputs — finding edge cases you never imagined.
-
-### Core concepts
-
-**Property**: a statement that must be true for all valid inputs.
-
-```
-Property: "For any list, sorting twice gives the same result as sorting once"
-Property: "For any string, encoding then decoding returns the original"
-Property: "For any valid user input, the function does not throw"
-```
-
-**Generator**: produces random inputs matching constraints (positive integers, valid emails, nested objects).
-
-**Shrinking**: when a failing input is found, the framework reduces it to the minimal failing case.
+A property is a statement true for all valid inputs. The framework generates inputs and shrinks a failing one to a minimal case, so it finds edge cases examples miss. The generator must match the domain's constraints.
 
 ### Common property patterns
 

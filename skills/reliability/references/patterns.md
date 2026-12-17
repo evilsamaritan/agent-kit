@@ -228,6 +228,18 @@ For every service, document:
 | Search index | Degraded search (DB fallback), show cached results |
 | CDN / static assets | Origin fallback, local cache |
 
+Rules for a fallback in code:
+
+- Fall back only for a dependency the mapping above marks degradable or optional. A critical one fails the request; a fallback there hides an outage.
+- Give the optional call its own timeout inside the request deadline, and keep it out of the `Promise.all` (or equivalent) that waits for required data: one rejection there fails the whole response.
+- Make degraded output visible: a stale value carries its age or a `stale` flag, and the fallback logs WARN and increments a degraded-mode counter that an alert or dashboard reads.
+
+```ts
+const product = await products.get(id)                              // critical: errors propagate
+const recommendations = await withTimeout(recs.forProduct(id), 300)
+  .catch((err) => { log.warn('recommendations.degraded', { id, err }); degraded.inc({ dependency: 'recommendations' }); return [] })
+```
+
 ### Blast Radius Analysis
 
 Before any change, ask:

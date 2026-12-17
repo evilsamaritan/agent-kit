@@ -2,6 +2,18 @@
 
 Data fetching, server routes, middleware, modules, state management, and deployment patterns for Nuxt 4 (check the installed major version; paths below assume the `app/` source directory). Module names and presets are examples, not recommendations.
 
+## Contents
+
+- [Project Structure (Nuxt 4+)](#project-structure-nuxt-4)
+- [Data Fetching](#data-fetching)
+- [Server Routes](#server-routes)
+- [Route Middleware](#route-middleware)
+- [State Management](#state-management)
+- [Configuration Patterns](#configuration-patterns)
+- [Module Patterns](#module-patterns)
+- [Deployment Patterns](#deployment-patterns)
+- [Error Handling](#error-handling)
+
 ---
 
 ## Project Structure (Nuxt 4+)

@@ -5,12 +5,11 @@ Schema design patterns, components, discriminators, webhooks, and SDK generation
 ## Contents
 
 - [Versions: 3.0, 3.1, 3.2](#versions-30-31-32) — what changes between them
-- [Minimal OpenAPI 3.1 Spec](#minimal-openapi-31-spec) — starter template
 - [Components Organization](#components-organization) — reusable schemas, parameters, responses
 - [Discriminators (Polymorphism)](#discriminators-polymorphism) — oneOf with discriminator
 - [Webhooks (OpenAPI 3.1)](#webhooks-openapi-31) — webhook event definitions
 - [Security Schemes](#security-schemes) — Bearer, API key, OAuth2
-- [SDK Generation](#sdk-generation) — openapi-generator commands, SDK-friendly tips
+- [SDK Generation](#sdk-generation) — SDK-friendly tips
 
 ---
 
@@ -27,63 +26,6 @@ Schema design patterns, components, discriminators, webhooks, and SDK generation
 | Additions | — | — | `QUERY` method, `querystring` parameter location, hierarchical tags, sequential/streaming media types (`itemSchema` for SSE, JSON Lines), OAuth device authorization flow |
 
 Upgrading 3.0 → 3.1 is a schema migration (nullable, `exclusiveMinimum` as a number, `examples`); 3.1 → 3.2 is additive.
-
----
-
-## Minimal OpenAPI 3.1 Spec
-
-```yaml
-openapi: "3.1.0"
-info:
-  title: My API
-  version: "1.0.0"
-  description: API for managing users and orders
-
-servers:
-  - url: https://api.example.com/v1
-    description: Production
-  - url: https://api-staging.example.com/v1
-    description: Staging
-
-paths:
-  /users:
-    get:
-      operationId: listUsers
-      summary: List users
-      tags: [Users]
-      parameters:
-        - $ref: "#/components/parameters/Limit"
-        - $ref: "#/components/parameters/Cursor"
-      responses:
-        "200":
-          description: Paginated list of users
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UserListResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-    post:
-      operationId: createUser
-      summary: Create a user
-      tags: [Users]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateUserInput"
-      responses:
-        "201":
-          description: User created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-```
 
 ---
 
@@ -391,31 +333,6 @@ paths:
 ---
 
 ## SDK Generation
-
-### openapi-generator Commands
-
-```bash
-# TypeScript (fetch-based)
-openapi-generator generate \
-  -i openapi.yaml \
-  -g typescript-fetch \
-  -o ./sdk/typescript \
-  --additional-properties=supportsES6=true,npmName=@myorg/api-client
-
-# Python
-openapi-generator generate \
-  -i openapi.yaml \
-  -g python \
-  -o ./sdk/python \
-  --additional-properties=packageName=myapi_client
-
-# Go
-openapi-generator generate \
-  -i openapi.yaml \
-  -g go \
-  -o ./sdk/go \
-  --additional-properties=packageName=myapi
-```
 
 ### Tips for SDK-Friendly Specs
 

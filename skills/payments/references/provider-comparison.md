@@ -1,6 +1,6 @@
 # Payment Provider Comparison
 
-Provider short-lists after a payment path is chosen in SKILL.md. Names are examples, not endorsements; providers change products, coverage, and ownership often, so confirm current capabilities and terms with the provider before recommending one.
+Provider short-lists after a payment path is chosen in SKILL.md. Volatile facts (unverified: no check date; re-check before recommending). Names are examples, not endorsements; providers change products, coverage, and ownership often, so confirm current capabilities and terms with the provider before recommending one.
 
 ## Contents
 

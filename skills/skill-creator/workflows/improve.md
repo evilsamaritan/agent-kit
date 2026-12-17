@@ -33,7 +33,7 @@ Compare the skill against:
 
 1. **User feedback** — does the structure support the desired behavior?
 2. **Best practices** — read `references/best-practices.md` and check compliance
-3. **Verification checklist** — run a quick check of critical items (A1-A8, B1-B3, B12)
+3. **Verification checklist** — run a quick check of the frontmatter, structure, and progressive-disclosure items
 
 Identify root causes:
 
@@ -84,7 +84,7 @@ After all changes, verify the skill source exists: `test -f <skill-dir>/SKILL.md
 
 ## Step 6: Verify
 
-Apply relevant checks from Flow 2; in the kit, also run repository validation. A focused change does not require an exhaustive report for every unmodified supporting file.
+Apply relevant checks from Flow 2; in the kit, also run repository validation. A focused change does not require an exhaustive report for every unmodified supporting file. For a skill that loads into every task of its kind, run the [behavior check](../references/verification-checklist.md#behavior-check-for-a-change) before adopting the change.
 
 ---
 

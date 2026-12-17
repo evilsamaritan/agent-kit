@@ -48,6 +48,8 @@ JWT best practices, refresh token rotation, storage strategies, revocation patte
 
 ### Token Lifetime Guidelines
 
+Defaults; shorten for high-value or admin sessions, lengthen only with rotation and reuse detection.
+
 | Token Type | Lifetime | Rationale |
 |-----------|----------|-----------|
 | Access token | 5-15 minutes | Short blast radius on theft |
@@ -225,7 +227,7 @@ A client that lost the response to a successful refresh retries with the old tok
 
 | Strategy | Latency | Complexity | Use When |
 |----------|---------|-----------|----------|
-| Short-lived tokens (no revocation) | Token lifetime | None | Access tokens < 5min |
+| Short-lived tokens (no revocation) | Token lifetime | None | Access tokens short enough that waiting out expiry is acceptable |
 | Token blocklist (Redis) | Near-instant | Low | Need immediate revocation |
 | Token versioning (DB) | Per-request check | Medium | User-level revocation (logout all) |
 | Event-driven invalidation | Seconds | High | Distributed systems |

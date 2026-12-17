@@ -36,19 +36,21 @@ For where variant knowledge lives and the shapes that keep a design open, read [
 
 ## Selection map
 
-| Problem signal | Candidate | Avoid when |
-|---|---|---|
-| orthogonal behavior wraps one operation | Decorator or middleware | order and shared context dominate; use an explicit pipeline |
-| an algorithm or policy varies by context | Strategy or passed-in function | there is one stable behavior |
-| an external model must not leak into the core | Adapter or anticorruption layer | mapping adds no semantic isolation |
-| many callers need one stable entry point | Facade | it becomes an ownerless god API |
-| construction depends on runtime composition | Factory at the composition root | callers can construct one concrete value directly |
-| valid behavior depends on explicit lifecycle state | State machine | states are merely display labels |
-| ordered independent stages transform work | Pipeline | stages secretly share mutable internals |
-| one of several handlers may accept work | Chain of responsibility | all handlers must run, or order is fixed business policy |
-| an operation must be queued, retried, or audited | Command | a direct call expresses the behavior fully |
-| independent consumers react to a completed fact | Domain event or observer | the producer needs their synchronous result |
-| rules need semantic composition | Specification | simple conditions are clearer inline |
+The simpler shape to try before each pattern, and worked choices where it wins, live in refactoring's [alternatives](../../refactoring/references/alternatives.md). This file owns how a chosen pattern works and how it fails.
+
+| Problem signal | Candidate |
+|---|---|
+| orthogonal behavior wraps one operation | Decorator or middleware |
+| an algorithm or policy varies by context | Strategy or passed-in function |
+| an external model must not leak into the core | Adapter or anticorruption layer |
+| many callers need one stable entry point | Facade |
+| construction depends on runtime composition | Factory at the composition root |
+| valid behavior depends on explicit lifecycle state | State machine |
+| ordered independent stages transform work | Pipeline |
+| one of several handlers may accept work | Chain of responsibility |
+| an operation must be queued, retried, or audited | Command |
+| independent consumers react to a completed fact | Domain event or observer |
+| rules need semantic composition | Specification |
 
 Composition is the default way to add orthogonal behavior. Inheritance fits only a genuinely substitutable hierarchy with stable variation.
 
@@ -70,8 +72,6 @@ Avoid service locators and implicit globals. They hide dependency and lifecycle 
 
 ## Decorator and middleware
 
-A decorator preserves a contract while adding behavior around another implementation.
-
 ```text
 MeasuredClient(
   RetryingClient(
@@ -81,8 +81,6 @@ MeasuredClient(
   )
 )
 ```
-
-**Useful when:** logging, metrics, authorization, retries, caching, tracing, or other policies are independently selectable and apply to the same semantic operation.
 
 Define:
 
@@ -99,10 +97,6 @@ Avoid decorators when combinations create ambiguous semantics. Model an explicit
 
 ## Strategy and policy
 
-A strategy encapsulates one variation selected by context while preserving a stable operation.
-
-**Useful when:** pricing, routing, ranking, retry, validation, or allocation policy varies independently.
-
 The strategy contract should expose domain inputs and results, not the selection mechanism. Select strategies at a composition root or through explicit policy configuration.
 
 Use a function for stateless behavior. Use an object when the strategy has identity, configuration lifecycle, resources, or related operations.
@@ -113,37 +107,19 @@ Avoid a strategy registry when a small conditional at the composition boundary i
 
 This section covers adapters inside a module and at one integration point; an anticorruption layer between bounded contexts is an `architecture` decision.
 
-An adapter translates one contract or model into another. An anticorruption layer protects a domain model from a large or semantically different external model.
-
-**Useful when:** integrating a vendor, legacy subsystem, protocol, storage API, or neighboring bounded context whose concepts do not match the core.
-
 Keep translation at the boundary. Translate both success and failure semantics, identity, time, units, optionality, and lifecycle—not only field names.
 
 Avoid a one-to-one wrapper that exports the same vendor types and behavior. It adds navigation without insulation.
 
 ## Facade
 
-A facade offers a focused entry point to a complex subsystem.
-
-**Useful when:** callers need a stable use-case-oriented contract while internal coordination changes.
-
 Keep the facade thin in policy ownership: it may orchestrate cohesive operations but should not accumulate every unrelated capability. Split by consumer capability when the surface grows into a god interface.
 
 ## Factory and builder
 
-A factory owns conditional creation and hides concrete composition. A builder accumulates validated construction choices for a complex value.
-
-**Factory is useful when:** implementation choice, lifecycle, or dependency graph varies while consumers need one contract.
-
-**Builder is useful when:** construction has several meaningful optional choices, ordering, or cross-field validation.
-
 Keep factories near the composition root. Avoid factories for one direct constructor and builders for a handful of clear required arguments.
 
 ## State machine
-
-A state machine makes valid states, events, transitions, guards, and effects explicit.
-
-**Useful when:** behavior changes by lifecycle state, invalid transitions matter, concurrent events occur, or recovery depends on transition history.
 
 Define:
 
@@ -170,25 +146,17 @@ Define order, mutation, short-circuit, error, cancellation, and retry semantics.
 
 A command represents an intention to ask one owner to change state. Its handler coordinates the use case and returns acceptance or rejection.
 
-**Useful when:** work is queued, retried, authorized, audited, or dispatched independently from transport.
-
 Commands are not facts. Name them imperatively (`SubmitOrder`); name events in past tense (`OrderSubmitted`). Avoid a generic command bus when direct typed calls provide the same decoupling with clearer navigation.
 
 ## Observer and domain events
 
 Observers react to published changes. Domain events describe meaningful completed facts owned by the producer.
 
-**Useful when:** independent consumers need the fact, the producer does not require their immediate result, and temporal decoupling is acceptable.
-
 Specify delivery, ordering, duplication, compatibility, replay, privacy, and observability. In-process events still create hidden control flow; use direct calls when ordered collaboration is part of one use case.
 
 Do not use events when the caller must know whether an invariant was accepted. Do not use a synchronous call merely because it is easy when the receiver is an independent observer of a completed fact.
 
 ## Specification
-
-A specification names and composes a business predicate.
-
-**Useful when:** the same rules are reused, combined, explained, or translated into multiple evaluation contexts.
 
 Avoid turning every `if` into an object. Ensure in-memory and query-backed interpretations preserve the same semantics, especially around time, nullability, and locale.
 
@@ -221,6 +189,12 @@ Explain the role of each pattern independently. If removing one pattern cannot b
 - Factories, registries, or plugins exist for one implementation.
 - A facade owns unrelated rules and state.
 - A strategy interface has methods unused by most variants.
+- An adapter keeps state, caches, retries, or applies business rules: it has become a second owner. Keep it to translation.
+- A decorator or proxy exposes a different contract from the object it wraps, or changes that object's state instead of delegating.
+- A command handler repeats a rule its target owns. The command carries the intent; the owner decides.
+- Handlers chain through events (`OrderPlaced` → reserve stock → `StockReserved` → charge → `PaymentCaptured`): order and failure can no longer be read from the producer.
+- Undo history or a shared cached instance holds live references a caller can still mutate.
+- Leaves implement group operations such as `add` as no-ops or throws to fit a composite contract.
 - The pattern name is offered as the rationale instead of a concrete force.
 
 When these appear, revisit the invariant, variation axis, and owner before adding another layer.

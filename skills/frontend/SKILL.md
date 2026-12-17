@@ -1,7 +1,6 @@
 ---
 name: frontend
 description: "Structure frontend UI across frameworks. Use for component composition, state ownership, rendering strategy (SSR, SSG, SPA), data-fetching boundaries, and verifying a UI change in a browser. Build tooling is in javascript."
-user-invocable: true
 ---
 
 # Frontend
@@ -25,7 +24,7 @@ Framework-neutral decisions about how a UI is put together: who owns each piece 
 - WCAG, ARIA, keyboard behavior → `accessibility`
 - UX flows, information architecture → `design`
 - Browser APIs (CORS, storage, service workers) → `web`
-- Metadata, crawlability → `seo`; render performance → `performance`
+- Metadata, crawlability → `seo`; measuring vitals, profiling, load testing → `performance` (UI causes and fixes of slow rendering stay here: [below](#ui-performance-causes-and-fixes))
 - Code practice inside a component (ownership, variants, async lifetime) → `development`
 
 ## Decision tree — who owns this state
@@ -34,7 +33,7 @@ Framework-neutral decisions about how a UI is put together: who owns each piece 
 What kind of state is it?
 ├── Data that lives on a server (lists, records, permissions)
 │   └── Server cache: one cache layer owns it, keyed by request, with
-│       invalidation. Never copy it into a client store "to share it".
+│       invalidation. Do not mirror it into a client store "to share it".
 ├── Something the user should be able to link, reload, or go back to
 │   (filters, page, selected tab, sort)
 │   └── URL: the address is the owner; components read it
@@ -52,6 +51,8 @@ Rules:
 - **Lift only as far as needed.** Move state up to the nearest common parent; reach for shared state only when distance makes that painful.
 - **Server state is a cache with invalidation, local state is a toggle.** Do not hand-roll dedup, retry, revalidation, or optimistic rollback; use the framework's data layer or a server-state library. Cache-key and invalidate-after-mutation rules → `caching`.
 - **Controlled or uncontrolled, not both.** A parent owns the value, or the child does and reports changes. A component that does both drifts.
+- **Deliberate snapshots are owned state, not mirrors.** An edit draft, or an offline-first store that is the cache owner and syncs to the server, is allowed: name its owner and its sync rule.
+- **Per-user client state ends with the session.** On sign-out or account switch, cancel that user's pending requests and clear the server-state cache, client stores and per-user browser storage. Otherwise the next account sees the previous one's data, and a late response from the old session lands in the new one.
 
 ## Decision tree — where does rendering happen
 
@@ -90,7 +91,24 @@ One rule for the whole kit:
 
 Open the changed flow in a browser. Check the states it can be in — loading, empty, error, success — keyboard and focus order, semantics, and contrast, at the narrowest and widest supported widths. Watch the console and network panel for errors and unexpected requests. A passing type check says nothing about any of these.
 
-UI causes of poor Core Web Vitals: a hero image discovered late or lazy-loaded, content inserted without reserved space, long handlers on interaction, hydration of regions that never change. Definitions, thresholds, and field measurement (p75) → `performance`; ranking signal → `seo`.
+## UI performance: causes and fixes
+
+Measure first (lab trace, then field data); thresholds, definitions and field vs lab → [web-vitals.md](../performance/references/web-vitals.md). Then match the symptom:
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Slow LCP | Hero image found late (CSS background, client-rendered `<img>`, `loading="lazy"` on it) | Put it in server HTML as a real `<img>`, no lazy loading, `fetchpriority="high"`, right size and format |
+| Slow LCP | Render-blocking CSS or synchronous scripts in `<head>` | Inline critical CSS, `defer`/`async` scripts, drop unused CSS |
+| Slow LCP | Above-the-fold content rendered only on the client after a data fetch | Render it on the server or at build time; stream the rest |
+| Slow LCP | Large JS bundle delays first render | Split by route, lazy-load below-the-fold and rarely used UI, remove unused dependencies |
+| Poor INP | Long event handler or heavy work in the click path | Do the minimum synchronously, defer the rest (`startTransition`, task splitting, a worker) |
+| Poor INP | Hydrating regions that never change | Static shell with interactive islands, server components, or hydrate on visibility or interaction |
+| Poor INP | Large re-render on every keystroke or scroll | Narrow the state to the component that uses it, select slices from a store, virtualize long lists |
+| CLS | Images, embeds, ads or async content inserted without reserved space | `width`/`height` or `aspect-ratio`, a fixed slot for late content |
+| CLS | Web font swap shifts text | Preload the font, `font-display` choice, size-adjusted fallback font |
+| CLS | Banner or dialog pushes content down after load | Overlay it, or reserve its space |
+
+Ranking signal → `seo`.
 
 ## Context adaptation
 
@@ -104,7 +122,7 @@ UI causes of poor Core Web Vitals: a hero image discovered late or lazy-loaded, 
 
 - **Server data mirrored into a client store.** Two caches disagree. Let the cache layer own it.
 - **State stored when it can be derived.** Compute it.
-- **Shared state with many writers.** Expose operations from one owner instead of open mutation.
+- **Shared state with many writers.** One owner module exposes the operations; everyone else calls them.
 - **Fetching in leaf components.** Fetch at the boundary, pass data down.
 - **One rendering mode for the whole app** when routes have different needs.
 - **Framework lock-in in "shared" packages.** A package that imports one framework is a package for that framework; name and document it as such.
@@ -119,7 +137,7 @@ UI causes of poor Core Web Vitals: a hero image discovered late or lazy-loaded, 
 - `accessibility` — WCAG, ARIA, keyboard
 - `javascript` — language, tsconfig, build tooling
 - `web` — browser APIs, caching headers, navigation
-- `seo` — metadata, crawlers; `performance` — render performance, Core Web Vitals (definitions, thresholds, measurement)
+- `seo` — metadata, crawlers; `performance` — vitals definitions, thresholds, field measurement
 - `caching` — client cache keys and invalidation after a mutation
 - `design` — flows, dashboards, interaction patterns
 - `feature-sliced-design` — a convention for organizing frontend code

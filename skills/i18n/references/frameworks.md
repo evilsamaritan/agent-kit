@@ -1,6 +1,6 @@
 # Framework Integration
 
-Routing and provider wiring for common JavaScript frameworks. The APIs below follow the framework's major version, so read it from the manifest.
+Routing and provider wiring for common JavaScript frameworks. The APIs below follow the framework's major version, so read it from the manifest. Volatile facts (unverified: no check date): version-specific notes below, such as file names and deprecations.
 
 ## Next.js App Router
 

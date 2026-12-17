@@ -1,7 +1,6 @@
 ---
 name: observability
 description: "Instrument and investigate systems. Use for metrics, logs, distributed tracing, alert rules, telemetry pipelines and collectors, log redaction, and continuous-profiling or eBPF collection."
-user-invocable: true
 ---
 
 # Observability
@@ -46,7 +45,7 @@ eBPF trades SDK depth for reach. It gives network and kernel visibility and basi
 
 ## OpenTelemetry decisions
 
-Traces, metrics, and logs have stable APIs and protocol, though SDK maturity varies by language and signal. Profiles are alpha and not a production dependency yet. Volatile status (signals, deprecations, semconv renames) is in [tracing-patterns.md](references/tracing-patterns.md#volatile-status).
+Signal maturity (traces, metrics, logs, profiles), deprecations, and semantic-convention renames change between releases: check [tracing-patterns.md](references/tracing-patterns.md#volatile-status) and the project's SDK before relying on a signal.
 
 | Decision | Guidance |
 |----------|----------|
@@ -86,7 +85,7 @@ Alert on symptoms users feel, not causes. A log line or an ERROR level is not a 
 
 ## Profiles as telemetry
 
-Continuous profiling is always-on sampled CPU, allocation, and lock profiling in production, for chronic hotspots load tests miss. Today use a vendor-neutral continuous-profiling agent; OTel profiles are an emerging option. Method for using profiles (what to look for, flame graphs) is in `performance`.
+Continuous profiling is always-on sampled CPU, allocation, and lock profiling in production, for chronic hotspots load tests miss. Which profiling source is production-ready is in [tracing-patterns.md](references/tracing-patterns.md#volatile-status). Method for using profiles (what to look for, flame graphs) is in `performance`.
 
 ## Pipelines
 

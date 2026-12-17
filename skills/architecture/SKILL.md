@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: "Design or review system and module structure: boundaries, data ownership, contracts between modules, consistency, application styles, decision rationale, and views. Use for a new system or subsystem, a redesign or migration, an architecture review, or root causes across modules."
+description: "Design or review system and module structure: boundaries, data ownership, contracts between modules, consistency, application styles (monolith or services, event-driven design), decision rationale, and views. Use for a new system or subsystem, a redesign or migration, an architecture review, or root causes across modules."
 argument-hint: "[design|review|critique] [target]"
 ---
 
@@ -30,7 +30,7 @@ A boundary between modules or services is worth its cost when the parts change f
 
 ### 4. Prove the structure against change
 
-Before freezing a boundary or contract, apply critical rule 3 below, then list the change axes: what is expected to change, how often, which modules each change may touch, and whether each family of variants is open or closed.
+Before freezing a boundary or contract, apply [Prove the design against change](#critical-rules) (critical rules), then list the change axes: what is expected to change, how often, which modules each change may touch, and whether each family of variants is open or closed.
 
 Inside a module — units, variant families, dependencies, async lifetime, errors, refactoring proportion — the practice belongs to `development`. Architecture sets the boundaries that practice works within.
 
@@ -77,7 +77,9 @@ When invoked with an argument, `design` or `review` selects the workflow and the
 | `design` — new system, subsystem, or module family; redesign or migration | [design.md](workflows/design.md) |
 | `review` — evaluate an architecture, codebase, or proposal; turn an issue inventory into causes and a target model | [review.md](workflows/review.md) |
 | `critique` — one merge request, diff, or proposed fix | `development` [critique.md](../development/workflows/critique.md) |
-| Add a feature or fix inside a module; refactor; extend a family of variants | `development` |
+| Add a feature or fix inside a module, or extend a family of variants | [development](../development/SKILL.md) |
+| Improve a design within agreed boundaries | [refactoring](../refactoring/SKILL.md) |
+| Check the resulting code for regressions and broken contracts | [review](../review/SKILL.md) |
 | Many problems, recurring bugs, a growing list of findings | [root-cause-analysis.md](references/root-cause-analysis.md) |
 | Focused decision or module-boundary sketch | the design loop below; return a brief |
 | Define module boundaries, a core, state ownership, dependency direction | [module-design.md](references/module-design.md) |

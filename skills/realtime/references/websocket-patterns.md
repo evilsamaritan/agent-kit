@@ -312,7 +312,7 @@ function safeSend(conn, message) {
 
 Browser rows below follow MDN browser-compat-data; re-check it for engines and versions you target.
 
-- **WebTransport:** Safari 26.4 (March 2026) shipped it, after Chromium-based browsers and Firefox, so all major engines now support it. Server, proxy, and load-balancer support for HTTP/3 and WebTransport sessions is the usual limit; keep a WebSocket fallback for networks that block UDP.
+- **WebTransport:** Safari 26.4 (March 2026) shipped it, after Chromium-based browsers and Firefox, so all major engines supported it as of March 2026 (verify current support). Server, proxy, and load-balancer support for HTTP/3 and WebTransport sessions is the usual limit; keep a WebSocket fallback for networks that block UDP.
 - **WebSocket over HTTP/2 (RFC 8441) and HTTP/3 (RFC 9220):** supported by some browsers and servers; most deployments still upgrade over HTTP/1.1. Proxies must be configured for whichever is used.
 - **WebSocketStream** (promise-based API with backpressure): experimental and Chromium-only (Chrome/Edge 124+); feature-detect and fall back to `WebSocket`.
 

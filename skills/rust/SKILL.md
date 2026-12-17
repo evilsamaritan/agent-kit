@@ -1,7 +1,6 @@
 ---
 name: rust
 description: "Write or review Rust. Use for .rs/Cargo.toml, ownership, lifetimes, async, errors, traits, crates, cargo workspaces, and clippy."
-user-invocable: true
 ---
 
 # Rust
@@ -14,15 +13,13 @@ Production-grade Rust: ownership, error design, async, traits, cargo workspaces,
 
 ## Core Principles
 
-**Ownership and borrowing** — every value has one owner. Borrowing (`&T`, `&mut T`) grants temporary access. Take borrowed parameters; let callers decide lifetimes.
-
-**Lifetimes** — the compiler tracks how long references live. Write explicit lifetimes (`'a`) only where it cannot infer the relationship.
+**Ownership** — take borrowed parameters and let callers decide lifetimes. Write explicit lifetimes (`'a`) only where the compiler cannot infer the relationship.
 
 **Result and Option** — no exceptions. `Result<T, E>` for recoverable errors, `Option<T>` for absence. Propagate with `?` and add context at layer boundaries.
 
 **Fearless concurrency** — `Send` and `Sync` gate cross-thread access at compile time. Async code that is spawned onto a multi-thread runtime needs `Send` futures, so values held across `.await` and the errors it returns must be `Send` (and `'static` for spawned tasks).
 
-**Rules that do not bend:**
+**Defaults (exceptions are in each line):**
 - No `.unwrap()` / `.expect()` on fallible input (I/O, parsing, user or network data). `.expect("invariant message")` is allowed where the contract excludes the state, and `unwrap` is fine in tests
 - No blocking calls (`std::thread::sleep`, blocking I/O) inside async code
 - Use `std::sync::LazyLock` (stable since 1.80) / `OnceLock` (since 1.70) instead of `lazy_static!` or `once_cell`
@@ -153,6 +150,19 @@ cargo doc --no-deps --workspace
 ```
 
 Pin the toolchain in `rust-toolchain.toml` when CI uses `-D warnings`, so a compiler upgrade does not turn new lints into build failures. Pipeline design is in `ci-cd`.
+
+---
+
+## Anti-Patterns
+
+| Anti-pattern | Instead |
+|--------------|---------|
+| `.unwrap()` on I/O, parsed or network data | `?` with context; `.expect("invariant")` only where the contract excludes the state |
+| `Box<dyn Error>` or `anyhow::Error` in a library's public API | A typed error enum callers can match on |
+| `std::sync::Mutex` guard held across `.await` | Release before the await, or use `tokio::sync::Mutex` |
+| Unbounded channel between a fast producer and a slow consumer | A bounded channel, so the producer feels backpressure |
+| Blocking call (`std::thread::sleep`, `std::fs`) in async code | The async equivalent, or `spawn_blocking` |
+| `.clone()` added to satisfy the borrow checker | Restructure ownership; keep a clone only where a second owner is intended |
 
 ---
 

@@ -2,7 +2,7 @@
 
 Provider-specific code for the patterns in SKILL.md and payment-patterns.md.
 
-**Versions.** Stripe field names and event payloads depend on the account's or request's API version. The code below targets API versions from `2025-03-31.basil` onward (Invoice `payment_intent`, `charge`, and `paid` removed in favour of `invoice.payments`; `invoice.subscription` moved to `invoice.parent.subscription_details.subscription`; `confirmation_secret` added). Before copying, read the version pinned in the project (SDK constructor or `Stripe-Version` header) and the webhook endpoint's version, and check the changelog for fields used here. Since `2024-09-30.acacia`, Stripe ships a monthly API version without breaking changes and, twice a year, a named major release whose first version may break; monthly versions stay in the named line.
+**Versions.** Stripe field names and event payloads depend on the account's or request's API version. The code below targets API versions from `2025-03-31.basil` onward (Invoice `payment_intent`, `charge`, and `paid` removed in favour of `invoice.payments`; `invoice.subscription` moved to `invoice.parent.subscription_details.subscription`; `confirmation_secret` added). Before copying, read the version pinned in the project (SDK constructor or `Stripe-Version` header) and the webhook endpoint's version, and check the changelog for fields used here. Stripe's versioning cadence (monthly versions, named major releases) is vendor policy, unverified here; confirm it in the Stripe changelog.
 
 ## Contents
 

@@ -247,6 +247,6 @@ Server-specific configuration is named "trusted documents", "persisted documents
 
 Check the project's server and client versions before relying on any of these.
 
-- **Spec editions:** the September 2025 edition is the newest published edition. `@defer`/`@stream` (incremental delivery) are not in it, nor in the working draft.
+- **Spec editions (as of the dates given; verify current status):** the September 2025 edition was the newest published edition. `@defer`/`@stream` (incremental delivery) are not in it, nor in the working draft.
 - **graphql-js v17** (17.0.0, June 2026) ships incremental delivery as experimental: a schema opts in to the directives (`GraphQLDeferDirective`/`GraphQLStreamDirective` are not in `specifiedDirectives`), and execution goes through `experimentalExecuteIncrementally()`; plain `execute()` stays single-result. Other servers implement earlier or different payload formats; client and server must agree.
 - **GraphQL-over-HTTP** is a working-draft specification, not a release; the `application/graphql-response+json` media type and its status-code rules come from it. Many servers still default to `application/json` with status 200 for all executed requests.

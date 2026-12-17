@@ -65,7 +65,7 @@ Then `@import("name")` in source. A dependency's module name is whatever its `bu
 
 ## C translation by version
 
-Pick by the project's Zig version.
+Pick by the project's Zig version. Volatile facts (unverified, no check date): the package branch names and the `Translator` API below come from the translate-c repository at the time of writing; confirm them against its current README before use.
 
 | Version | How a C header becomes a Zig import |
 |---------|--------------------------------------|

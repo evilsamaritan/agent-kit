@@ -1,7 +1,6 @@
 ---
 name: vue
 description: "Build or review Vue. Use for Composition API, reactivity, composables, Pinia, Vue Router, SFCs, and Vapor mode."
-user-invocable: true
 ---
 
 # Vue.js — Composition API & Ecosystem
@@ -10,63 +9,9 @@ Determine the project's Vue version and meta-framework first (`package.json` or 
 
 ---
 
-## Project Setup — Choosing Your Stack
+## Project Setup
 
-### Project Setup Decision Tree
-
-```
-What are you building?
-├── SPA, internal tool, or dashboard?
-│   └── Vanilla Vue + Vite (full control, no framework overhead)
-│
-├── Need SSR or SSG for SEO?
-│   ├── Full-stack with server routes, auto-imports, file-based routing?
-│   │   └── Nuxt (Vue meta-framework with server routes and SSR)
-│   └── Static docs or marketing site?
-│       └── VitePress (Vite-powered, Markdown-first) or Nuxt Content
-│
-├── Need cross-platform (desktop/mobile)?
-│   └── A cross-platform Vue framework (for example Quasar) — check that it
-│       fits the target platforms before adopting
-│
-└── Default → Vanilla Vue + Vite (add meta-framework only when needed)
-```
-
-### Vanilla Vue + Vite Setup
-
-Scaffold with `create-vue` (official scaffolding tool):
-
-```bash
-npm create vue@latest    # prompts for TypeScript, Router, Pinia, etc.
-```
-
-Standard `main.ts` entry point:
-
-```ts
-import { createApp } from 'vue'
-import { createPinia } from 'pinia'
-import App from './App.vue'
-import router from './router'
-
-const app = createApp(App)
-app.use(createPinia())
-app.use(router)
-app.mount('#app')
-```
-
-Vue fixes no folder layout. Group by feature, so a feature's views, components, composables, and store change together (where each piece goes: `development`):
-
-```
-src/
-├── features/
-│   ├── cart/          # CartView.vue, CartItem.vue, useCart.ts, cartStore.ts
-│   └── checkout/
-├── ui/                # primitives used across features (buttons, inputs), no domain logic
-├── router/            # the route table: wiring only
-├── assets/            # static assets
-├── App.vue
-└── main.ts
-```
+Choose the stack by need: SPA or internal tool → Vue + Vite (`npm create vue@latest`); SSR or SSG with server routes → Nuxt ([nuxt-patterns.md](references/nuxt-patterns.md)); docs site → a static-site generator. Add a meta-framework only when the project needs it. Vue fixes no folder layout; where each piece goes is `development`'s call.
 
 TypeScript config essentials: `strict: true`, `moduleResolution: "bundler"`. Enforce type-checked builds with `vue-tsc --noEmit` before `vite build`.
 
@@ -113,19 +58,7 @@ defineExpose({ reset, validate })
 </script>
 ```
 
-### Reactivity Utilities
-
-| Utility | Purpose |
-|---------|---------|
-| `toRef(obj, 'key')` | Single reactive property from reactive object |
-| `toRefs(obj)` | All properties as individual refs (safe destructure) |
-| `toValue(refOrGetter)` | Unwrap ref, getter, or plain value |
-| `shallowRef(val)` | Only `.value` assignment triggers (not deep) |
-| `triggerRef(ref)` | Force trigger on shallowRef |
-| `customRef(factory)` | Custom get/set with explicit trigger control |
-| `readonly(obj)` | Deep readonly wrapper |
-| `useTemplateRef(key)` | Type-safe template ref (Vue 3.5+) |
-| `useId()` | SSR-stable unique ID (Vue 3.5+) |
+Utilities worth knowing: `toValue(refOrGetter)` to accept a ref, getter or plain value; `shallowRef` for large or external data (examples in [composition-patterns.md](references/composition-patterns.md#reactivity-deep-dive)). Destructuring a `reactive()` object loses reactivity; use `toRefs`.
 
 ### Composables — Convention
 
@@ -168,7 +101,7 @@ Choose `watch` when the sources are explicit and you need old/new values or lazy
 
 Setup store is preferred for new code — it mirrors Composition API patterns.
 
-**One writer.** A store owns its state and exposes actions that keep its invariants; components call actions instead of assigning store fields from many places. State that only one component uses stays in that component. Server data belongs in a data-fetching layer (`useFetch`/`useAsyncData` in Nuxt, or a server-state library), not copied into a store (`frontend`, `development`).
+State ownership (one writer per state, server data in a data layer): [frontend](../frontend/SKILL.md#decision-tree--who-owns-this-state). In Pinia, components call actions instead of assigning store fields. State that only one component uses stays in that component.
 
 ### Vue Router
 
@@ -201,7 +134,7 @@ Compiler-driven rendering without a virtual DOM, opted into per component on `<s
 </script>
 ```
 
-Needs `<script setup>` (no Options API). Vapor and virtual-DOM components can coexist through an interop plugin. Not part of a stable release by default: confirm the release channel and read the status in [composition-patterns.md](references/composition-patterns.md#version-notes) before recommending it for production.
+Needs `<script setup>` (no Options API). Vapor and virtual-DOM components can coexist through an interop plugin. Opt-in and still maturing: check the release channel and the status in [composition-patterns.md](references/composition-patterns.md#version-notes) before recommending it for production.
 
 ---
 
@@ -212,8 +145,8 @@ Needs `<script setup>` (no Options API). Vapor and virtual-DOM components can co
 | Options API in new Vue 3 code | Misses Composition API benefits (reuse, TypeScript, tree-shaking) | Use `<script setup>` with Composition API |
 | Mutating props directly | One-way data flow violation, silent failures | Emit event, let parent update |
 | Making everything reactive | Unnecessary overhead, confusing reactivity tracking | Only wrap state that drives UI updates |
-| Components assigning store state from many places | Several writers, invariants enforced nowhere | Expose actions that keep the invariants; trivial local UI state stays in the component |
-| Server data copied into a store | Two caches that disagree | Let the data-fetching layer own it |
+| Components assigning store state from many places, or server data copied into a store | Several writers or two caches that disagree | See `frontend` state ownership |
+| `v-for` without a stable `:key`, or index as key on a reorderable list | State sticks to the wrong item | Key by a stable id |
 | String template refs instead of `useTemplateRef()` | Ambiguous naming, not composable-friendly | Use `useTemplateRef('name')` (Vue 3.5+) |
 | `withDefaults(defineProps<T>(), {...})` for simple defaults | Verbose compared to reactive destructure | Use `const { x = default } = defineProps<T>()` (Vue 3.5+) |
 

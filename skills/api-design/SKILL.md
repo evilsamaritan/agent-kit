@@ -55,6 +55,8 @@ Plural nouns, no verbs, lowercase hyphenated path segments. **Casing:** choose o
 
 For non-idempotent POST that a client may retry (payments, orders, messages), accept an `Idempotency-Key` header scoped to the caller. Server contract: [rest-patterns.md](references/rest-patterns.md#idempotency); the storage pattern (claim first, then process) is owned by `message-queues` → [idempotency-patterns.md](../message-queues/references/idempotency-patterns.md).
 
+**Value types**, written once per API: money as a decimal string or integer minor units plus currency; ids as strings (64-bit numbers lose precision in JavaScript clients); timestamps in RFC 3339 with an offset, UTC by default; a PATCH contract states whether `null` clears a field (an omitted field stays unchanged).
+
 Status codes: 201 for create, 204 for delete without body, 401 for missing or invalid credentials, 403 for an authenticated caller without permission, 409 for state conflicts, 422 for semantic validation, 429 with `Retry-After`. Clients may retry 408, 429, 502, 503, and 504; most other 4xx are not retryable (policy: `reliability`).
 
 ## Pagination

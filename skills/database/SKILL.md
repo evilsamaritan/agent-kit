@@ -57,14 +57,14 @@ Engine short-lists and syntax: [engine-specific.md](references/engine-specific.m
 - Enums: database-level types are cheap to read and costly to change; a lookup table or CHECK is easier to extend.
 
 ### Transactions and concurrency
-- Pick the isolation level per operation; know which anomalies the engine's default allows.
+- A read that decides a following write (check, then debit) is protected by one of: a unique or CHECK constraint, `SELECT … FOR UPDATE` on the rows read, a version-guarded update, or SERIALIZABLE with a retry on serialization failure. The engine's default isolation alone does not protect it.
 - Optimistic concurrency with a version column (`WHERE version = $expected`); pessimistic row locks or advisory locks when contention is high.
 - Keep transactions short; never hold one open across a network call to another service.
+- Writes that must hold an invariant together (debit and credit, an order and its lines, a row and its outbox event) run in one transaction owned by the operation. A single statement is already atomic.
+- Take row locks in one order: `transfer(a, b)` and `transfer(b, a)` that each lock `from` first deadlock each other; lock both with `SELECT … WHERE id IN ($from, $to) ORDER BY id FOR UPDATE`.
 
 ### Idempotent writes
-- Claim with a unique key first (`INSERT ... ON CONFLICT DO NOTHING RETURNING`), then read and return the stored result on conflict. Full pattern: [idempotency-patterns.md](../message-queues/references/idempotency-patterns.md).
-- Keys come from the caller's intent (client key, business id), scoped per client — never auto-increment ids or timestamps.
-- `ON CONFLICT DO UPDATE` only for last-writer-wins data guarded by a version or timestamp in the `WHERE` clause.
+- Claim with a unique key first, then read and return the stored result on conflict. Pattern, key derivation and the `ON CONFLICT` forms: [idempotency-patterns.md](../message-queues/references/idempotency-patterns.md). Table shape: [schema-patterns.md](references/schema-patterns.md#idempotent-command-table).
 
 ### Safe migrations
 - **Expand → migrate → contract.** Add the new structure, backfill, switch reads, then remove the old structure in a later release. Never rename or drop a column in one step.

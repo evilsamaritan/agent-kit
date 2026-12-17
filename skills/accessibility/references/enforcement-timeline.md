@@ -2,6 +2,19 @@
 
 Volatile enforcement data: compliance deadlines, active dates, regulatory changes. Update periodically.
 
+## Contents
+
+- [European Union — European Accessibility Act (EAA)](#european-union--european-accessibility-act-eaa)
+- [United States — ADA Title II (State and Local Government)](#united-states--ada-title-ii-state-and-local-government)
+- [United States — ADA Title III (Private Sector)](#united-states--ada-title-iii-private-sector)
+- [United States — Section 508 (Federal Agencies)](#united-states--section-508-federal-agencies)
+- [United Kingdom](#united-kingdom)
+- [Canada](#canada)
+- [Australia](#australia)
+- [Japan](#japan)
+- [International Standards](#international-standards)
+- [Trend Summary](#trend-summary)
+
 Reviewed October 2026 against regulator and standards-body pages (EUR-Lex text for the EAA transition dates was only reachable through search snippets). Legal dates move; quote them to a client from the official text.
 
 ---

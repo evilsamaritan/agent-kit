@@ -88,7 +88,19 @@ This needs no framework. Passing a function is dependency injection. Include tim
 
 A feature-flag client is such a dependency: inject it, evaluate the flag once at a single seam where the implementation is chosen, and pass the chosen behavior downstream so inner code never asks the flag. An unknown flag name is an error, not a silent "off". Rollout mechanics: `release-engineering`.
 
+One customer's special behavior is the same kind of switch. `if (tenantId === 'acme')` in domain code is a contract with one customer that the next customer edits again. Resolve the tenant's settings or policy once at the seam where the tenant is known, and pass the result in.
+
 Do not overdo it: stable, pure, local helpers are imported directly. Pass in what varies, what has a lifecycle, what performs I/O, and what tests must control.
+
+A default that builds a concrete I/O dependency inside the unit still hides it:
+
+```ts
+class OrderService {
+  constructor(private repo: OrderRepository = new SqlOrderRepository()) {}  // own connection per instance, tests hit the real store
+}
+```
+
+Build that default at the composition root. A default for pure behavior, such as a comparator or a formatter, is fine.
 
 ## One form per kind of unit
 
@@ -119,4 +131,5 @@ Code that assembles the application — constructs owners, passes dependencies, 
 - Stable code with no change pressure.
 - Similar lines that may yet diverge.
 - A single implementation with no other variant in sight: write it directly, without a mechanism.
+- Code the same plan deletes or replaces.
 - Anything outside the task's scope: propose the cleanup with its reason; do not fold it into an unrelated change.

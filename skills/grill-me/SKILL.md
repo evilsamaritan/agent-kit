@@ -14,7 +14,7 @@ Turn a loose idea into decisions the user owns. The session asks, the user decid
 
 - **Decision tree** — every decision opens the decisions that depend on it. "Who pays" comes before "which payment provider".
 - **Frontier** — the questions whose prerequisites are already settled: everything that can be asked now without guessing an answer not yet given.
-- **Round** — the whole frontier asked at once, numbered, each question with a recommended answer. Then wait.
+- **Round** — the whole frontier asked at once, numbered, each question with a recommended answer and its reason. Then wait. When the frontier is too large to answer in one reading, ask the questions that open the most dependent decisions first and say how many remain.
 - **Facts and decisions** — facts come from the repository, documentation, or a measurement, and finding them is the agent's job. Decisions belong to the user.
 
 ## Running a session
@@ -49,9 +49,6 @@ For software work, these branches most often stay implicit:
 
 ## Hard rules
 
-- One round is the whole frontier; never ask a question whose premise is still open.
-- Every question carries a recommended answer and its reason.
-- Never ask the user for a fact that can be looked up.
 - The user decides. Do not answer for them, and do not treat silence as agreement.
 - Change no files during the session unless the user asks.
 - Do not start implementing until the user confirms the shared understanding.

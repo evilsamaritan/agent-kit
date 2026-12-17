@@ -9,10 +9,9 @@ Prometheus-style RED/USE instrumentation, queries, histogram design, recording r
 - [RED Method Implementation](#red-method-implementation)
 - [USE Method Implementation](#use-method-implementation)
 - [Histogram Design](#histogram-design)
-- [Prometheus Query Cookbook](#prometheus-query-cookbook)
+- [Query Cookbook](#query-cookbook)
 - [Recording Rules](#recording-rules)
 - [Alerting Rules](#alerting-rules)
-- [Grafana Dashboard Patterns](#grafana-dashboard-patterns)
 - [Custom Metrics Design](#custom-metrics-design)
 
 ---
@@ -67,66 +66,27 @@ def metrics_middleware(request, handler):
 ### RED Queries
 
 ```promql
-# Rate: requests per second
-rate(http_requests_total[5m])
-
-# Rate by endpoint
-sum(rate(http_requests_total[5m])) by (endpoint)
-
-# Error rate (percentage)
-sum(rate(http_requests_total{status=~"5.."}[5m]))
-/ sum(rate(http_requests_total[5m])) * 100
-
-# Error rate by endpoint
+# Error ratio by endpoint (percent)
 sum(rate(http_requests_total{status=~"5.."}[5m])) by (endpoint)
 / sum(rate(http_requests_total[5m])) by (endpoint) * 100
 
-# Duration: p50, p90, p99
-histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
-histogram_quantile(0.90, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
-histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
-
-# Duration by endpoint
+# p99 latency by endpoint
 histogram_quantile(0.99,
   sum(rate(http_request_duration_seconds_bucket[5m])) by (le, endpoint)
 )
 ```
 
+Always keep `le` in the `by` clause of a `histogram_quantile` aggregation.
+
 ---
 
 ## USE Method Implementation
 
-### Resource Metrics
+Utilization, saturation, and errors per resource come from node-level metrics: CPU idle ratio and load average against core count, memory available against total plus swap use, disk I/O time and queue depth, network bytes and dropped packets.
 
 ```promql
-# CPU Utilization (%)
+# CPU utilization (%)
 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
-
-# Memory Utilization (%)
-(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100
-
-# Disk I/O Utilization
-rate(node_disk_io_time_seconds_total[5m]) * 100
-
-# Network Utilization
-rate(node_network_receive_bytes_total[5m])
-rate(node_network_transmit_bytes_total[5m])
-```
-
-### Saturation Metrics
-
-```promql
-# CPU Saturation (load average vs CPU count)
-node_load1 / count(node_cpu_seconds_total{mode="idle"}) by (instance)
-
-# Memory Saturation (swap usage)
-node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes
-
-# Disk Saturation (I/O queue depth)
-rate(node_disk_io_time_weighted_seconds_total[5m])
-
-# Network Saturation (dropped packets)
-rate(node_network_receive_drop_total[5m])
 ```
 
 ---
@@ -157,57 +117,11 @@ buckets = [1024, 10240, 102400, 1048576, 10485760, 104857600]  # 1KB to 100MB
 4. 10-15 buckets is typical; more than 20 adds overhead
 5. Always include a bucket above your worst acceptable latency
 
-### Histogram vs Counter + Gauge
-
-```python
-# USE HISTOGRAM when:
-# - You need percentiles (p50, p90, p99)
-# - Latency, request size, response size
-http_duration = Histogram('http_request_duration_seconds', 'Latency', ['endpoint'])
-
-# USE COUNTER when:
-# - You need rate() (events per second)
-# - Requests, errors, bytes transferred
-http_requests = Counter('http_requests_total', 'Total requests', ['status'])
-
-# USE GAUGE when:
-# - Value goes up AND down
-# - Current connections, queue depth, temperature
-active_connections = Gauge('active_connections', 'Current connections')
-```
+Counters count events (`rate()` gives events per second), gauges hold values that go up and down (connections, queue depth), histograms give percentiles for latency and sizes.
 
 ---
 
-## Prometheus Query Cookbook
-
-### Rate and Increase
-
-```promql
-# Instantaneous rate (per-second) over 5 minutes
-rate(http_requests_total[5m])
-
-# Total increase over 1 hour
-increase(http_requests_total[1h])
-
-# Rate of rate (acceleration)
-deriv(rate(http_requests_total[5m])[30m:1m])
-```
-
-### Aggregation
-
-```promql
-# Sum across all instances
-sum(rate(http_requests_total[5m]))
-
-# Group by label
-sum(rate(http_requests_total[5m])) by (service, method)
-
-# Top 5 endpoints by request rate
-topk(5, sum(rate(http_requests_total[5m])) by (endpoint))
-
-# Average across instances
-avg(rate(http_requests_total[5m])) by (service)
-```
+## Query Cookbook
 
 ### Joins and Math
 
@@ -297,62 +211,12 @@ Alert rule templates (error rate, latency, burn rate, service down) live in [ale
 
 ---
 
-## Grafana Dashboard Patterns
-
-### Dashboard Organization
-
-| Dashboard | Purpose | Audience |
-|-----------|---------|----------|
-| Service Overview | RED metrics per service | On-call engineer |
-| Infrastructure | USE metrics per host/container | SRE / DevOps |
-| Business Metrics | Orders, revenue, user activity | Product / Engineering |
-| SLO Dashboard | Error budget burn, compliance | SRE / Management |
-| Debug Dashboard | Detailed per-endpoint breakdown | Developer debugging |
-
----
-
 ## Custom Metrics Design
 
-### Business Metrics
+### Label Cardinality
 
-```python
-# Order processing
-orders_processed = Counter('orders_processed_total', 'Orders completed', ['status', 'payment_method'])
-order_value = Histogram('order_value_dollars', 'Order value', buckets=[10, 25, 50, 100, 250, 500, 1000])
-
-# User engagement
-active_users = Gauge('active_users_current', 'Currently active users')
-signups = Counter('user_signups_total', 'New user registrations', ['source'])
-```
-
-### Label Best Practices
-
-```python
-# GOOD: Low cardinality (bounded set of values)
-http_requests.labels(method="GET", status="200", endpoint="/api/orders")
-
-# BAD: High cardinality (unbounded, unique per request)
-http_requests.labels(user_id="u123", request_id="req-abc")  # DON'T DO THIS
-
-# Rule of thumb: cardinality = product of all label values
-# method (5) * status (5) * endpoint (20) = 500 time series -- OK
-# method (5) * user_id (100K) = 500K time series -- Prometheus will crash
-```
+Label values must be bounded and never unique per request. A metric's series count is the product of its label cardinalities: method (5) x status (5) x endpoint (20) = 500 series is fine; method (5) x user_id (100K) = 500K series will take Prometheus down. Per-user and per-request detail belongs in traces.
 
 ### Metric Naming Conventions
 
-```
-# Format: namespace_subsystem_name_unit
-# Units: seconds, bytes, total, ratio, info
-
-# Good names:
-http_request_duration_seconds         # histogram, unit in name
-http_requests_total                   # counter, _total suffix
-http_active_connections               # gauge, no suffix needed
-process_resident_memory_bytes         # gauge, unit in name
-
-# Bad names:
-request_latency                       # missing unit, missing namespace
-http_request_count                    # use _total for counters
-http_request_duration_milliseconds    # use seconds (Prometheus convention)
-```
+Format `namespace_subsystem_name_unit`, base units (`seconds`, `bytes`), a `_total` suffix on counters, no suffix on gauges. Examples: `http_request_duration_seconds`, `http_requests_total`, `process_resident_memory_bytes`. Avoid `request_latency` (no unit, no namespace), `http_request_count` (use `_total`), and `_milliseconds` (use seconds).

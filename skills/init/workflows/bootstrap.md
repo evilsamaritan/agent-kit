@@ -4,7 +4,7 @@
 
 1. Check the stack signals in `../references/dispatch-matrix.md` and read the manifest or config file behind each one.
 2. Read `.agent-kit/agents.json` when present.
-3. List existing native agents in `.claude/agents/`, `.codex/agents/`, and `.kimi-code/agents/`.
+3. List existing native agents in `.claude/agents/` and `.codex/agents/`.
 4. Separate Agent Kit generated files from user-owned files by the generated marker.
 
 ## Step 2: Derive responsibilities
@@ -48,7 +48,6 @@ Report:
 - portable source: `.agent-kit/agents.json`;
 - created/updated native Claude files;
 - created/updated native Codex files;
-- created/updated native Kimi files, when selected;
 - whether a session restart is needed before Claude can select new agents;
 - selected profiles and exact skills;
 - validation commands and outcomes;

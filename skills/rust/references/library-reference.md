@@ -52,7 +52,7 @@ cargo install cargo-expand     # expand macros for debugging
 | Crate | Use instead |
 |-------|-------------|
 | `lazy_static`, `once_cell` | `std::sync::LazyLock` (Rust 1.80+) and `OnceLock` (Rust 1.70+) |
-| `async-std` | `smol` (the async-std README names it as the replacement) or `tokio` for services; async-std is discontinued |
+| `async-std` | `smol` (the async-std README names it as the replacement) or `tokio` for services; verify its maintenance status before choosing |
 | `failure` | `thiserror` and `anyhow` |
-| `sled` | `redb` or `fjall` for new projects (sled's own README says its main branch is an in-progress rewrite) |
+| `sled` | `redb` or `fjall` for new projects (verify sled's current status in its README) |
 | `async-trait` | Native `async fn` in traits where traits are statically dispatched; keep the macro for `dyn` use |

@@ -55,7 +55,7 @@ Every log entry should be JSON with consistent fields for machine parsing and co
 |-------|---------|
 | `span_id` | Links to specific span within trace |
 | `request_id` | Application-level correlation |
-| `user_id` | Identify affected user (non-PII identifier) |
+| `user_id` | Pseudonymous ID of the affected user; never email or name |
 | `error` | Structured error object with type, message, stack |
 | `context` | Business-relevant key-value pairs |
 
@@ -63,21 +63,19 @@ Every log entry should be JSON with consistent fields for machine parsing and co
 
 ## Log Level Guidelines
 
-| Level | When | Page? | Production |
-|-------|------|-------|------------|
-| ERROR | Unexpected failure, needs investigation | No: feeds error-rate metrics and tickets | Enabled |
-| WARN | Degraded operation, recoverable | No: watch trends | Enabled |
-| INFO | Significant business events | No | Enabled |
-| DEBUG | Developer troubleshooting detail | No | Disabled |
+| Level | When | Production |
+|-------|------|------------|
+| ERROR | Unexpected failure that needs investigation: unhandled exception, retries exhausted, data corruption | Enabled |
+| WARN | Working but degraded: fallback to cache, retry attempt, approaching a quota | Enabled |
+| INFO | Significant business events, one per business operation (not per step) | Enabled |
+| DEBUG | Developer troubleshooting detail, high volume | Disabled |
 
-Paging comes from symptom and burn-rate alerts (policy in `reliability`), never from a log line. A spike of ERROR logs should show up as an error-rate metric first.
+Paging comes from symptom and burn-rate alerts (policy in `reliability`), never from a log line. A spike of ERROR logs should show up as an error-rate metric first. An expected outcome is not ERROR: a lookup that finds nothing, a rejected validation or a declined card is INFO or a business metric.
 
-### Level Selection Rules
+### Where a Failure Is Logged
 
-- **ERROR**: Something broke that shouldn't have. Examples: unhandled exceptions, failed retries after exhaustion, data corruption detected.
-- **WARN**: Working but degraded. Examples: fallback to cache, retry attempt, approaching quota limit.
-- **INFO**: Normal but significant operations. One INFO log per business operation (not per step).
-- **DEBUG**: Detailed internal state. High volume; disabled in production.
+- **Once, by the code that handles it**: the handler that turns it into a response, the retry loop that gives up, the consumer that dead-letters the message. Code below it adds context and rethrows without logging (`` throw new LoadUserError(`user ${id}`, { cause: err }) ``; Go `fmt.Errorf("load user %s: %w", id, err)`).
+- **Log or rethrow, never both.** A repository, a service and a handler that each run `catch (err) { logger.error(err); throw err }` write three ERROR records for one failure and triple an error-rate metric fed from logs.
 
 ---
 

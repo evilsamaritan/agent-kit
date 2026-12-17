@@ -9,6 +9,7 @@ Versions and API groups below follow the cluster: read them from the installed C
 - [Advanced Autoscaling](#advanced-autoscaling)
 - [Node Autoscaling](#node-autoscaling)
 - [Service Mesh Enrolment](#service-mesh-enrolment)
+- [Volatile facts](#volatile-facts)
 
 ---
 
@@ -16,7 +17,7 @@ Versions and API groups below follow the cluster: read them from the installed C
 
 ### Why Gateway API
 
-Gateway API is the successor to Ingress. The ingress-nginx controller was retired and archived in March 2026: existing clusters keep running it, but it gets no CVE fixes. The Ingress API remains supported but frozen. Key advantages:
+Gateway API is the successor to Ingress. The Ingress API is frozen; ingress-nginx status is in `networking` Volatile Facts. Key advantages:
 
 | Feature | Ingress | Gateway API |
 |---------|---------|-------------|
@@ -25,7 +26,7 @@ Gateway API is the successor to Ingress. The ingress-nginx controller was retire
 | Header matching | Annotation-dependent | Native |
 | Traffic splitting | Not built-in | Native (canary, blue-green) |
 | Extensibility | Annotations (vendor-specific) | Policy attachment (standardized) |
-| Status | API frozen; ingress-nginx retired | GA core resources (TCPRoute and UDPRoute are v1 since Gateway API 1.6); check the release and channel your controller supports |
+| Status | API frozen | GA core resources; check the release and channel your controller supports ([Volatile facts](#volatile-facts)) |
 
 ### Gateway + HTTPRoute
 
@@ -106,7 +107,7 @@ spec:
 
 ### BackendTLSPolicy
 
-Verifies backend TLS certificates (gateway-to-service encryption). It is GA in the standard channel since Gateway API 1.4 and served as `gateway.networking.k8s.io/v1` (the older `v1alpha3` is not served by the standard CRD). Check the versions your installed CRD serves (`kubectl get crd backendtlspolicies.gateway.networking.k8s.io -o jsonpath='{.spec.versions[*].name}'`) and confirm your controller implements it.
+Verifies backend TLS certificates (gateway-to-service encryption). Check the status in [Volatile facts](#volatile-facts); it is served as `gateway.networking.k8s.io/v1` where GA. Check the versions your installed CRD serves (`kubectl get crd backendtlspolicies.gateway.networking.k8s.io -o jsonpath='{.spec.versions[*].name}'`) and confirm your controller implements it.
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -158,17 +159,9 @@ ingress2gateway print --providers=ingress-nginx --all-namespaces         # every
 
 ## Operators
 
-### When to Use Operators vs Helm
+### When to Use an Operator
 
-| Criteria | Helm | Operator |
-|----------|------|----------|
-| Install/upgrade | Yes | Yes |
-| Day-2 operations (backup, failover, scaling) | No | Yes |
-| Continuous reconciliation | No | Yes (control loop) |
-| Custom resources for config | No | Yes (CRDs) |
-| Complexity | Low | High |
-
-Use Helm for stateless apps. Use an operator for stateful workloads that need lifecycle automation (databases, brokers, monitoring stacks).
+Helm installs and upgrades; an operator also runs day-2 operations (backup, failover, scaling) through continuous reconciliation of custom resources, at higher complexity. Use Helm for stateless apps and an operator for stateful workloads that need lifecycle automation (databases, brokers, monitoring stacks).
 
 ### Adopting an operator
 
@@ -181,13 +174,10 @@ Use Helm for stateless apps. Use an operator for stateful workloads that need li
 
 Write one only when a stateful workload needs domain-specific day-2 automation that Helm and plain controllers cannot express. Use a framework (controller-runtime, Kubebuilder, Operator SDK, or a Java/Python equivalent) rather than raw API calls.
 
-- **Reconcile is level-triggered and idempotent.** Read desired state (spec) and observed state, converge, return. Never rely on having seen a specific event; running the same reconcile twice must be harmless.
-- **Keep reconciles small.** One concern per controller; requeue with backoff on transient errors instead of looping inside a call.
-- **Watch, do not poll.** Use informers or watches with a shared cache, owner references so child objects trigger the parent, and event filters to skip no-op updates.
-- **Leader election** for HA replicas: one active reconciler, others standby.
+- **Reconcile is level-triggered and idempotent.** Never rely on having seen a specific event; running the same reconcile twice must be harmless. Requeue with backoff on transient errors.
+- **Watch, do not poll; elect a leader.** Use informers with a shared cache and owner references so changes to children trigger the parent; run HA replicas with leader election so exactly one reconciler is active.
 - **Report status.** Write `.status.conditions` (type, status, reason, message) and `observedGeneration` so users and tooling can tell whether the controller has seen the latest spec. Never write status into spec.
 - **Finalizers** for cleanup of external resources; remove the finalizer only after cleanup succeeds. Owner references cover in-cluster children.
-- **Least-privilege RBAC** generated from the controller's actual calls; no cluster-admin.
 - **CRD versioning.** Serve multiple versions with one storage version and a conversion strategy; validate with OpenAPI schema and CEL rules; add defaulting server-side rather than in the controller where possible.
 - **Test with a real API server** (envtest-style) for reconcile logic, plus an upgrade test for CRD and operator version changes.
 
@@ -208,7 +198,7 @@ spec:
     kind: Deployment
     name: api
   updatePolicy:
-    updateMode: "Recreate"  # Off | Initial | Recreate | InPlaceOrRecreate | Auto
+    updateMode: "Off"  # recommendations only; others: Initial | Recreate | InPlaceOrRecreate | Auto
   resourcePolicy:
     containerPolicies:
       - containerName: api
@@ -225,7 +215,7 @@ spec:
 - Install separately (not part of core Kubernetes)
 - Do NOT use VPA + HPA on the same metric (conflicts)
 - Use `updateMode: "Off"` to get recommendations without auto-applying
-- `Recreate` evicts pods to apply new resource values (use a PDB for safety); `InPlaceOrRecreate` tries an in-place resize first and falls back to eviction (VPA 1.6+, Kubernetes 1.33+)
+- `Recreate` evicts pods to apply new resource values (use a PDB for safety); `InPlaceOrRecreate` tries an in-place resize first and falls back to eviction (version floor: [Volatile facts](#volatile-facts))
 
 ### KEDA (Event-Driven Autoscaler)
 
@@ -253,23 +243,7 @@ spec:
         threshold: "100"
 ```
 
-**KEDA features:**
-- Scale to/from zero (unlike HPA which requires minReplicas >= 1)
-- Many built-in scalers (Kafka, SQS, RabbitMQ, Prometheus, Cron, and more)
-- Compatible with HPA -- KEDA creates HPA resources internally
-- Supports `ScaledJob` for batch workloads
-- OpenTelemetry integration for autoscaling observability
-
-### Autoscaling Decision Guide
-
-```
-Workload type?
-├── Stateless API → HPA (CPU/memory) + VPA in recommendation mode
-├── Queue consumer → KEDA (queue depth trigger, scale-to-zero)
-├── Scheduled batch → KEDA (Cron trigger) or CronJob
-├── Database / stateful → VPA only (vertical scaling safer than horizontal)
-└── Nodes → see Node Autoscaling below (managed autoscaler, Karpenter where a provider exists, or Cluster Autoscaler)
-```
+KEDA creates HPA resources internally and supports `ScaledJob` for batch workloads. Unlike HPA it can scale to and from zero.
 
 ### HPA with Custom Metrics
 
@@ -323,7 +297,7 @@ Node autoscaler?
 └── Otherwise → Cluster Autoscaler on node groups
 ```
 
-Karpenter (`karpenter.sh/v1` API, developed under `kubernetes-sigs`) provisions right-sized nodes directly instead of scaling fixed node groups, and offers consolidation, drift detection, and spot/on-demand mixes. Its README lists provider implementations for AWS, Azure, GCP, and a dozen other clouds; maturity and maintainers differ per provider, so read the provider's own documentation before relying on it. `consolidationPolicy` accepts `WhenEmpty`, `WhenEmptyOrUnderutilized`, and `Balanced`. Cluster Autoscaler stays simpler for static, predictable workloads and for environments that require strict node-group boundaries.
+Karpenter (`karpenter.sh/v1` API, developed under `kubernetes-sigs`) provisions right-sized nodes directly instead of scaling fixed node groups, and offers consolidation, drift detection, and spot/on-demand mixes. Maturity and maintainers differ per provider, so read the provider's own documentation before relying on it. Cluster Autoscaler stays simpler for static, predictable workloads and for environments that require strict node-group boundaries.
 
 The example is AWS-specific (`NodePool` is generic; `EC2NodeClass` is the AWS provider's node class).
 
@@ -359,7 +333,7 @@ metadata:
   name: default
 spec:
   amiSelectorTerms:
-    - alias: al2023@v20250101      # pin an AMI release; roll it forward deliberately (avoid @latest)
+    - alias: al2023@<release>      # pin an AMI release; roll it forward deliberately (avoid @latest)
   subnetSelectorTerms:
     - tags: { karpenter.sh/discovery: my-cluster }
   securityGroupSelectorTerms:
@@ -384,3 +358,14 @@ istioctl waypoint apply -n app --enroll-namespace
 ```
 
 Apply authorization policies after enrolment, and keep NetworkPolicies as the baseline since mesh policy does not replace them for non-mesh traffic. Sidecar mode remains available when custom proxy filters are needed.
+
+---
+
+## Volatile facts
+
+Unverified: the source text carried no date. Check against the CRDs and release notes of the installed version.
+
+- ingress-nginx retirement: see `networking` Volatile Facts.
+- TCPRoute and UDPRoute are v1 since Gateway API 1.6; BackendTLSPolicy is GA in the standard channel since Gateway API 1.4 (the older `v1alpha3` is not served by the standard CRD).
+- VPA `InPlaceOrRecreate` needs VPA 1.6+ and Kubernetes 1.33+.
+- Karpenter `consolidationPolicy` accepts `WhenEmpty`, `WhenEmptyOrUnderutilized`, and `Balanced`; provider implementations exist for AWS, Azure, GCP, and other clouds.

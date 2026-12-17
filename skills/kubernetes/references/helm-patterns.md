@@ -4,9 +4,8 @@ Check the installed Helm major version first (`helm version`); commands below no
 
 ## Table of Contents
 
-- [Chart Structure](#chart-structure)
+- [Chart Dependencies](#chart-dependencies)
 - [Values Organization](#values-organization)
-- [Template Helpers](#template-helpers)
 - [Template Patterns](#template-patterns)
 - [Hooks](#hooks)
 - [Testing](#testing)
@@ -15,49 +14,11 @@ Check the installed Helm major version first (`helm version`); commands below no
 
 ---
 
-## Chart Structure
+## Chart Dependencies
 
-```
-my-chart/
-├── Chart.yaml              # Chart metadata, dependencies
-├── Chart.lock              # Locked dependency versions
-├── values.yaml             # Default values
-├── values-production.yaml  # Environment-specific overrides
-├── templates/
-│   ├── _helpers.tpl        # Template helpers (named templates)
-│   ├── deployment.yaml     # Deployment manifest
-│   ├── service.yaml        # Service manifest
-│   ├── httproute.yaml      # Gateway API HTTPRoute (conditional)
-│   ├── ingress.yaml        # Ingress (optional, legacy)
-│   ├── hpa.yaml            # HPA (conditional)
-│   ├── configmap.yaml      # ConfigMap
-│   ├── secret.yaml         # Secret (if not using external)
-│   ├── serviceaccount.yaml # ServiceAccount
-│   ├── pdb.yaml            # PodDisruptionBudget
-│   ├── NOTES.txt           # Post-install instructions
-│   └── tests/
-│       └── test-connection.yaml
-└── charts/                 # Dependency charts
-```
+Declare subcharts in `Chart.yaml` `dependencies` with an exact or bounded version, an OCI or trusted HTTPS repository, and a `condition: <subchart>.enabled` switch. Pin subchart versions and commit `Chart.lock`. Do not depend on third-party database charts for production; run databases through an operator or a managed service, and use a subchart only for dev and test.
 
-### Chart.yaml
-
-```yaml
-apiVersion: v2
-name: my-app
-description: My application Helm chart
-type: application
-version: 0.1.0          # Chart version
-appVersion: "1.2.3"     # Application version
-
-dependencies:
-  - name: <subchart>
-    version: "<exact-or-bounded-version>"
-    repository: "<subchart-repository>"      # OCI (oci://...) or an HTTPS chart repo you control or trust
-    condition: <subchart>.enabled
-```
-
-Pin subchart versions and commit `Chart.lock`. Do not depend on third-party database charts for production; run databases through an operator or a managed service, and use a subchart only for dev and test.
+Keep environment overrides in `values-<env>.yaml` next to `values.yaml`. Generate the standard `_helpers.tpl` (name, fullname, labels, selector labels) with `helm create` and keep it unchanged.
 
 ---
 
@@ -141,87 +102,11 @@ podDisruptionBudget:
 
 ---
 
-## Template Helpers
-
-### _helpers.tpl
-
-```yaml
-{{/*
-Expand the name of the chart.
-*/}}
-{{- define "my-app.name" -}}
-{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
-{{- end }}
-
-{{/*
-Create a default fully qualified app name.
-*/}}
-{{- define "my-app.fullname" -}}
-{{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
-{{- end }}
-{{- end }}
-
-{{/*
-Common labels
-*/}}
-{{- define "my-app.labels" -}}
-helm.sh/chart: {{ include "my-app.chart" . }}
-{{ include "my-app.selectorLabels" . }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-app.kubernetes.io/managed-by: {{ .Release.Service }}
-{{- end }}
-
-{{/*
-Selector labels
-*/}}
-{{- define "my-app.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "my-app.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-{{- end }}
-
-{{/*
-Create the image reference
-*/}}
-{{- define "my-app.image" -}}
-{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
-{{- end }}
-```
-
----
-
 ## Template Patterns
 
 ### Conditional Resources
 
-```yaml
-# hpa.yaml — only created when autoscaling is enabled
-{{- if .Values.autoscaling.enabled }}
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: {{ include "my-app.fullname" . }}
-  labels:
-    {{- include "my-app.labels" . | nindent 4 }}
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: {{ include "my-app.fullname" . }}
-  minReplicas: {{ .Values.autoscaling.minReplicas }}
-  maxReplicas: {{ .Values.autoscaling.maxReplicas }}
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: {{ .Values.autoscaling.targetCPUUtilization }}
-{{- end }}
-```
+Gate optional resources (HPA, HTTPRoute, Ingress, PDB) with `{{- if .Values.<feature>.enabled }}` around the whole file.
 
 ### Environment Variables and Secrets from Values
 
@@ -296,7 +181,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrate
-          image: {{ include "my-app.image" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           command: ["npm", "run", "migrate"]
 ```
 
@@ -316,28 +201,7 @@ Run migrations as a hook only when they are safe against the old version still s
 
 ## Testing
 
-### Connection Test
-
-```yaml
-# templates/tests/test-connection.yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: {{ include "my-app.fullname" . }}-test
-  annotations:
-    "helm.sh/hook": test
-spec:
-  restartPolicy: Never
-  containers:
-    - name: wget
-      image: busybox:1.37
-      command: ['wget']
-      args: ['{{ include "my-app.fullname" . }}:{{ .Values.service.port }}/readyz']
-```
-
-```bash
-helm test my-release
-```
+A chart test is a Pod with the `helm.sh/hook: test` annotation that exercises the Service (for example a `wget` against `/readyz`); run it with `helm test <release>`.
 
 ---
 
@@ -368,6 +232,8 @@ helm lint ./my-chart -f values-production.yaml
 ---
 
 ## Helm 3 vs 4
+
+Unverified (the source text carried no date): re-check flag names and defaults against the installed Helm release notes.
 
 - Helm 4 renames `--atomic` to `--rollback-on-failure` and `--force` to `--force-replace`; the old flags still work with deprecation warnings for now. Use the spelling of the major version in your CI image.
 - Helm 4 can use server-side apply: new releases default to it, while existing releases keep the apply method they were created with (Helm 3 releases stay on client-side apply until `--server-side` is passed).

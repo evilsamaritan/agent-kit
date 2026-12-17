@@ -22,10 +22,10 @@ main → backend-developer → main synthesis
 Use when each stage needs the previous stage's decision or artifact.
 
 ```text
-architect → backend-developer + frontend-developer → tester → main synthesis
+architect → developer → optional refactoring → reviewer → main synthesis
 ```
 
-Pass only the contract needed by the next stage: decisions, interfaces, changed paths, known risks, and acceptance checks.
+Add the architect only when boundaries are open, and the refactoring stage only when requested or when an in-scope structural problem warrants it. Each stage passes the contract, changed paths, check output and open questions. How each stage works is owned by [development](../../development/SKILL.md), [refactoring](../../refactoring/SKILL.md) and [review](../../review/SKILL.md); do not restate it in assignments.
 
 ## Parallel specialists
 
@@ -62,7 +62,7 @@ maintenance ─┘
 
 Give each reviewer the artifact and its rubric, not the author's explanation, and keep reviewers independent until their findings return. The synthesizer removes duplicates and resolves contradictions against source evidence.
 
-LLM review varies from run to run, so give each reviewer one dimension in a fresh context and merge the results rather than asking one reviewer for everything.
+LLM review varies from run to run, so give each reviewer one dimension in a fresh context and merge the results rather than asking one reviewer for everything. Each reviewer re-reads the artifact: fan out only when it is too large for one context or the lenses need different skills. For a normal diff, one reviewer with the lenses listed in its assignment costs one read.
 
 ## Failure handling
 

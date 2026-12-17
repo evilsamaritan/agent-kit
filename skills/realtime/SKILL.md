@@ -77,7 +77,7 @@ Then, per subscription: `join(room)` → `policy.canRead(user, room.resource)` �
 
 ## Heartbeats, Close Codes, Reconnection
 
-**Heartbeat:** server pings every 25–30 s; a connection with no pong or message for two intervals is terminated. Browsers cannot send protocol pings, so clients detect silence with an application-level ping or the server's messages. SSE sends a comment line every 15–30 s to keep proxies from closing idle streams.
+**Heartbeat:** server pings every 25–30 s; a connection that has not answered the previous ping by the next one is terminated. Browsers cannot send protocol pings, so clients detect silence with an application-level ping or the server's messages. SSE sends a comment line every 15–30 s to keep proxies from closing idle streams.
 
 | Close code | Sent by | Client action |
 |------------|---------|---------------|
@@ -117,7 +117,7 @@ Then, per subscription: `join(room)` → `policy.canRead(user, room.resource)` �
 Will several users edit the same text or structure at the same time?
 ├── no → server-authoritative operations: each change is a command with a version check
 │        (reject or rebase on conflict); field-level last-write-wins where acceptable;
-│        one owner per field (`development` rule 3)
+│        one owner per field ([development](../development/SKILL.md#core-rules): one writer per state)
 └── yes → Is the data text or nested structure with offline editing?
           ├── yes → CRDT library (local-first; merge without a central lock)
           └── no, always online with a central server → operational transformation or server-sequenced operations

@@ -2,7 +2,7 @@
 
 How the SKILL.md patterns map onto Android and Jetpack. Kotlin language mechanics (coroutines, Flow) live in `kotlin`.
 
-> **Volatile.** Background execution, foreground-service, permission, and Google Play policy rules change with each Android release and each target-SDK bump. Rules tied to a named Android version were checked against the Android developer documentation; for a newer release or a Play policy question, read the current documentation and Play Console policy before relying on them.
+> **Volatile (check date unknown: unverified).** Background execution, foreground-service, permission, and Google Play policy rules change with each Android release and each target-SDK bump. Rules tied to a named Android version were checked against the Android developer documentation; for a newer release or a Play policy question, read the current documentation and Play Console policy before relying on them.
 
 ## Contents
 
@@ -178,8 +178,8 @@ Follow what the project's Android Gradle plugin (AGP) version expects; do not mi
 - In-app updates: *flexible* (background download, prompt to restart) or *immediate* (blocking). Pair with the server-driven minimum-version policy, which also covers sideloaded and non-Play installs.
 - Upload the R8 `mapping.txt` and native debug symbols for every release, to Play Console and to the crash reporter.
 - Android vitals bad-behavior thresholds can reduce store visibility: a user-perceived crash rate of 1.09% or an ANR rate of 0.47% of daily users overall, or 8% on a single device model.
-- Play requires new apps and updates to target a recent API level, raised yearly. From August 31, 2026 the floor is Android 16 (API 36), with an extension request to November 1, 2026; Wear OS and Android Automotive OS need API 35, Android TV and Android XR need API 34. Budget the migration each year.
-- Policy declarations: Data safety form, sensitive permissions (background location, broad media, exact alarms), foreground service types, and 16 KB memory page-size support: apps targeting Android 15 (API 35) or later must support it on 64-bit devices, and from February 1, 2027 updates that do not cannot be released.
+- Play requires new apps and updates to target a recent API level, raised yearly. The announced floor from August 31, 2026 is Android 16 (API 36), with an extension request to November 1, 2026 (verify the current requirement in the Play Console help); Wear OS and Android Automotive OS need API 35, Android TV and Android XR need API 34. Budget the migration each year.
+- Policy declarations: Data safety form, sensitive permissions (background location, broad media, exact alarms), foreground service types, and 16 KB memory page-size support: apps targeting Android 15 (API 35) or later must support it on 64-bit devices, and, per the announced schedule, from February 1, 2027 updates that do not cannot be released (verify).
 
 ## Testing commands
 

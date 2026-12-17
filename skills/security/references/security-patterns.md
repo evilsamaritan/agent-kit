@@ -6,8 +6,7 @@ Code-review lens for application security: severity, secrets, authorization chec
 
 - [Severity Classification](#severity-classification)
 - [Secrets Management Patterns](#secrets-management-patterns)
-- [Authentication Review](#authentication-review)
-- [Authorization Patterns](#authorization-patterns)
+- [Authentication and Authorization Review](#authentication-and-authorization-review)
 - [Input Validation Patterns](#input-validation-patterns)
 - [API Security Patterns](#api-security-patterns)
 - [Supply Chain Security](#supply-chain-security)
@@ -16,18 +15,18 @@ Code-review lens for application security: severity, secrets, authorization chec
 
 ## Severity Classification
 
-Severity follows exploitability, reachability, and impact. The classes are defaults; adjust for context (an unreachable path or a gated endpoint lowers them, an exposed one with sensitive data raises them).
+Severity follows exploitability, reachability, and impact. The classes are defaults; adjust for context (an unreachable path or a gated endpoint lowers them, an exposed one with sensitive data raises them). A credential is rated by what it grants: write or admin CRITICAL, read-only HIGH.
 
 ```
 CRITICAL — Direct compromise risk:
-  - Leaked credential with write/admin permission
-  - Auth bypass allowing unauthorized actions
+  - Missing or bypassable auth on an endpoint that reads sensitive data or performs actions
+  - Leaked credential with write/admin permission (a read-only one is HIGH)
   - SQL/command injection in production queries
   - Deserialization vulnerability with code execution
-  - Hardcoded secrets in source code
 
 HIGH — Indirect operational risk:
-  - Missing auth on protected endpoint
+  - Missing auth on an endpoint reaching only low-value data
+  - Hardcoded secret in source (rated by what it grants)
   - Secrets in logs (exposure over time)
   - No rate limiting on write/auth endpoints
   - Missing input validation on trust boundary
@@ -78,33 +77,12 @@ The control is a maintained secret scanner with push protection; use these signa
 
 ---
 
-## Authentication Review
+## Authentication and Authorization Review
 
-What to look for in a diff. Protocol design (OAuth, OIDC, sessions, MFA, passkeys) is in `auth`.
+Review authentication and authorization against `auth`: its core rules, the token validation checklist, and [testing authorization](../../auth/references/authorization-patterns.md#testing-authorization). Checks owned here, for a diff:
 
-- Tokens: signature verified on every request; `exp`, `iss`, `aud` checked; no trusting payload before verification.
-- API keys: sent in a header (not a query string, which lands in logs), stored hashed, scoped, rotatable, rate-limited per key.
-- Sessions: new session ID after login, absolute and idle timeout, server-side invalidation on logout.
 - Secret comparison is constant-time (`crypto.timingSafeEqual`, `hmac.compare_digest`, `subtle.ConstantTimeCompare`, or the language equivalent).
-
----
-
-## Authorization Patterns
-
-### Object-level authorization
-- Verify resource ownership on every request (not just "is authenticated")
-- Query: `WHERE resource.owner_id = current_user.id`
-- Do not rely on client-supplied resource lists without server validation
-
-### Function-level authorization
-- Map actions to required roles/permissions
-- Enforce at middleware/guard level, not inside business logic
-- Deny by default: unauthenticated or unauthorized = reject
-
-### Field-level authorization
-- Explicit field selection in responses (allowlist, not blocklist)
-- No mass assignment: validate which fields a client can write
-- Separate DTOs/schemas for read vs. write operations
+- Responses select fields from an allowlist, not a blocklist; mass assignment is rejected; read and write use separate schemas.
 
 ---
 
@@ -146,15 +124,14 @@ Hops between components under the same control are not boundaries; inside a modu
 ## API Security Patterns
 
 ### Rate limiting strategy
+Starting points to tune against real traffic; pick limits from the endpoint's abuse cost. Header contracts: `api-design`.
+
 | Endpoint type | Limit basis | Recommended approach |
 |--------------|-------------|---------------------|
-| Auth endpoints | Per IP | Strict: 5-10 attempts/min with exponential backoff |
+| Auth endpoints | Per account and per source | See [login throttling](../../auth/references/credential-storage.md#login-throttling-and-enumeration) |
 | Public read APIs | Per IP or API key | Moderate: 100-1000 req/min |
 | Authenticated write APIs | Per user/token | Based on plan/tier |
 | Webhooks (inbound) | Per source | Verify signatures, moderate rate |
-
-### CORS configuration
-Mechanics are owned by `web`. Review check: explicit origin allowlist, never `*` with credentials.
 
 ### Security headers
 

@@ -88,7 +88,7 @@ Use these tests:
 
 If several modules can independently enforce or mutate the same invariant, either consolidate ownership or define an explicit coordination protocol. A shared table is not a coordination protocol, and a copy of the same state in every module is not ownership.
 
-When another module needs owned state, give it a query, a published fact, or a narrow interface from the owner — not a second copy to maintain (see [variation.md](../../development/references/variation.md#contrast-pairs), pair 6).
+When another module needs owned state, give it a query, a published fact, or a narrow interface from the owner — not a second copy to maintain (see the shared-structure pair under [Contrast pairs](../../development/references/variation.md#contrast-pairs)).
 
 ## Dependency direction
 

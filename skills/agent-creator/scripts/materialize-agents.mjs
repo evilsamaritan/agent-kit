@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Materialize project agents from Agent Kit profiles and .agent-kit/agents.json.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, lstatSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -12,7 +12,6 @@ import {
   composeAgent,
   compositionFingerprint,
   isGeneratedAgent,
-  kitVersion,
   loadProfiles,
   normalizeInstructions,
   renderAgentBrief,
@@ -36,7 +35,7 @@ const USAGE = `Usage: materialize-agents.mjs [--project-root DIR] [--config FILE
   --agent NAME     limit --check/--dry-run/writing to one project agent
   --prune          also delete generated targets no longer in the config
   --brief NAME     print a generic-subagent brief for one project agent
-  --runtime ID     with --brief: the host the brief is for (claude, codex, kimi); default: the agent's first runtime
+  --runtime ID     with --brief: the host the brief is for (claude, codex); default: the agent's first runtime
   --list-profiles  list bundled profession profiles`
 
 function parseArgs(argv) {
@@ -62,6 +61,7 @@ function parseArgs(argv) {
   }
   if (args.brief && (args.check || args.prune || args.dryRun)) throw new Error('--brief cannot be combined with --check, --dry-run, or --prune')
   if (args.agent && args.prune) throw new Error('--prune works on the whole project; drop --agent')
+  if (args.config && args.prune) throw new Error('--prune deletes every generated target missing from the config it reads; drop --config')
   if (args.runtime && !args.brief) throw new Error('--runtime applies to --brief')
   if (args.runtime && !RUNTIMES.includes(args.runtime)) throw new Error(`--runtime must be one of ${RUNTIMES.join(', ')}`)
   args.config ??= join(args.projectRoot, '.agent-kit', 'agents.json')
@@ -101,7 +101,7 @@ function validateSpec(spec, profiles, names) {
   names.add(spec.name)
   if (!profiles.has(spec.profile)) {
     const hint = RETIRED_PROFILES.has(spec.profile)
-      ? '; it was replaced by developer — see the agent-creator configure-project workflow, "Migrate from an older Agent Kit"'
+      ? '; it was replaced by developer — see agent-creator references/migration-from-3x.md'
       : ''
     throw new Error(`Unknown profile "${spec.profile}" for agent "${spec.name}"${hint}`)
   }
@@ -158,6 +158,8 @@ function resolveSources(projectRoot, directories, skills, label) {
 // The whole config is validated; sources are resolved and targets rendered only for
 // `only` when given, so one agent's operation does not depend on the others' skills.
 function expectedTargets(projectRoot, specs, profiles, only) {
+  const names = new Set()
+  const validated = specs.map((spec) => validateSpec(spec, profiles, names))
   for (const profileName of new Set(specs.map((spec) => spec?.profile))) {
     const instances = specs.filter((spec) => spec?.profile === profileName)
     if (instances.length > 1 && (instances.some((spec) => !spec.description) || new Set(instances.map((spec) => spec.description)).size !== instances.length)) {
@@ -165,9 +167,8 @@ function expectedTargets(projectRoot, specs, profiles, only) {
     }
   }
   const targets = new Map()
-  const names = new Set()
-  for (const spec of specs) {
-    const runtimes = validateSpec(spec, profiles, names)
+  for (const [index, spec] of specs.entries()) {
+    const runtimes = validated[index]
     if (only && spec.name !== only) continue
     const profile = profiles.get(spec.profile)
     const agent = composeAgent(profile, spec)
@@ -196,7 +197,7 @@ function generatedFilesIn(projectRoot) {
     if (!existsSync(dir)) continue
     for (const entry of readdirSync(dir)) {
       const path = join(dir, entry)
-      if (statSync(path).isFile() && isGeneratedAgent(readFileSync(path, 'utf8'))) files.push(path)
+      if (lstatSync(path).isFile() && isGeneratedAgent(readFileSync(path, 'utf8'))) files.push(path)
     }
   }
   return files
@@ -277,7 +278,7 @@ function run() {
       console.error(`Project agent targets are stale: ${stale} target(s). Refresh with materialize-agents.mjs${args.agent ? ` --agent ${args.agent}` : ''}.`)
       process.exit(1)
     }
-    console.log(`Project agent targets up to date: ${targets.size} target(s), Agent Kit ${kitVersion(toolkitRoot)}.`)
+    console.log(`Project agent targets up to date: ${targets.size} target(s).`)
     return
   }
 

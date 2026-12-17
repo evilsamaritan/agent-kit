@@ -1,6 +1,6 @@
 # Payments Regulation and Rails
 
-Volatile facts behind the evergreen rules in SKILL.md, with the date each status was reached; regulators and card schemes change thresholds, dates, and eligibility criteria. The primary sources are the PCI SSC document library, the EU Official Journal and Council register, and the scheme or central bank. Compliance programme obligations: `compliance`.
+Volatile facts behind the evergreen rules in SKILL.md, with the date each status was reached; regulators and card schemes change thresholds, dates, and eligibility criteria. The primary sources are the PCI SSC document library, the EU Official Journal and Council register, and the scheme or central bank. Each status carries its own date; the file as a whole has no review date, so re-check before relying on a status. Compliance programme obligations: `compliance`.
 
 ## Contents
 

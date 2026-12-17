@@ -1,7 +1,6 @@
 ---
 name: security
 description: "Assess and harden application security. Use for security audits and threat models, OWASP risks, input/output trust, secrets, secure coding, supply chain, SAST/DAST triage, and AI/LLM tool threats."
-user-invocable: true
 ---
 
 # Application Security
@@ -13,7 +12,7 @@ Code-level threats, audit rubric, and hardening. Vendor-neutral. This skill carr
 **Owns:**
 - Audit rubric (OWASP Top 10) and severity classification
 - Input validation, output encoding, injection classes
-- AuthN/AuthZ code-level review (protocol design → `auth`)
+- Audit rubric and severity for authentication and authorization findings (design and rules: `auth`)
 - Secrets handling in code and config
 - Supply chain risk, SAST/DAST selection and triage, SBOM and provenance policy
 - AI/LLM and agent threats
@@ -43,6 +42,7 @@ Untrusted data flows into...
 ├── a file path             → canonicalize, resolve against an allowed root, reject escapes
 ├── a URL the server fetches → allowlist hosts, block internal and metadata ranges, control redirects
 ├── a deserializer          → data-only format, schema validation, no object-graph deserialization
+├── an XML parser           → disable DTDs and external entities (XXE); prefer a data-only format
 ├── an LLM prompt or tool   → treat content as untrusted; deterministic authorization on actions (ai-security)
 └── a record owned by someone else → object-level authorization on every access, not only authentication
 ```
@@ -102,13 +102,7 @@ Rule: content from outside the trust boundary (user input, retrieved documents, 
 
 ## Secure defaults checklist
 
-This skill owns the policy and the review (per-response CSP nonce, never on cacheable HTML; `object-src` and `frame-ancestors`; `Vary: Origin` on dynamic CORS; HSTS `includeSubDomains` and `preload` preconditions: [security-patterns.md](references/security-patterns.md#security-headers)). Syntax and configuration are in `web` (headers, cookies, CORS, CSP) and `networking` (TLS):
-
-- HTTPS everywhere with HSTS
-- Session and auth cookies: `Secure`, `HttpOnly`, a `SameSite` policy
-- CSP without `unsafe-inline` / `unsafe-eval` scripts
-- CORS allowlist, never a wildcard with credentials
-- `nosniff`, a referrer policy, a permissions policy
+Review headers and cookies with the checks in [security-patterns.md](references/security-patterns.md#security-headers). Syntax and configuration: `web` (headers, cookies, CORS, CSP) and `networking` (TLS).
 
 ## Context Adaptation
 
@@ -119,12 +113,8 @@ This skill owns the policy and the review (per-response CSP nonce, never on cach
 
 ## Anti-Patterns
 
-- **"We'll add security later."**
 - **Custom crypto**: own AES, own hash, own token parsing. Use vetted libraries.
-- **"Our users are trusted."** Untrusted until validated at a real boundary.
-- **Security by obscurity.**
 - **Scanner alert fatigue**: hundreds of unranked medium findings hide the critical one.
-- **Pinning to a vulnerable version** because "it works".
 - **Using an LLM or other probabilistic check as the security control** for authorization or input safety.
 
 ## Related Knowledge
@@ -135,7 +125,7 @@ This skill owns the policy and the review (per-response CSP nonce, never on cach
 - `networking` — TLS, mTLS, segmentation, zero trust
 - `compliance` — regulatory frameworks
 - `architecture` — threat model at design time
-- `file-storage` — upload threats: serving untrusted files (separate origin, `nosniff`, attachment for SVG/HTML), see file-storage/references/serving-untrusted-files.md)
+- `file-storage` — serving untrusted files (separate origin, `nosniff`, attachment for SVG/HTML): [serving-untrusted-files.md](../file-storage/references/serving-untrusted-files.md)
 - `ci-cd` — supply chain in pipelines, scanner wiring
 - `testing` — fuzzing and security regression tests
 - `development` — in-module validation and error handling practice

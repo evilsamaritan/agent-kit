@@ -2,7 +2,7 @@
 
 Producer/consumer configuration, rebalance protocols, transactions, schema registry, and Kafka Connect. Applies to Kafka-protocol-compatible brokers (Apache Kafka, Redpanda, WarpStream, and others); compatible brokers implement different subsets, so check the broker and client versions in use.
 
-**Version notes (Apache Kafka):** 4.0 removed ZooKeeper (KRaft is the only metadata mode) and made the new consumer rebalance protocol generally available; share groups were early access in 4.0, preview in 4.1, and production-ready in 4.2. Client libraries adopt these features at different times.
+**Volatile facts (Apache Kafka, unverified: check the release notes):** 4.0 removed ZooKeeper (KRaft is the only metadata mode) and made the new consumer rebalance protocol generally available; share groups were early access in 4.0, preview in 4.1, and production-ready in 4.2. Client libraries adopt these features at different times.
 
 ## Contents
 
@@ -40,36 +40,6 @@ request.timeout.ms=30000             # Per-request timeout
 # Serialization
 key.serializer=StringSerializer       # Or Avro/Protobuf with schema registry
 value.serializer=StringSerializer
-```
-
-### Producer Pattern (Java)
-
-```java
-Properties props = new Properties();
-props.put("bootstrap.servers", "broker1:9092,broker2:9092");
-props.put("acks", "all");
-props.put("enable.idempotence", "true");
-props.put("key.serializer", "org.apache.kafka.common.serialization.StringSerializer");
-props.put("value.serializer", "io.confluent.kafka.serializers.KafkaAvroSerializer");
-props.put("schema.registry.url", "http://schema-registry:8081");
-
-KafkaProducer<String, Order> producer = new KafkaProducer<>(props);
-
-ProducerRecord<String, Order> record = new ProducerRecord<>(
-    "orders",               // topic
-    order.getUserId(),      // key (determines partition)
-    order                   // value
-);
-
-// Async send with callback
-producer.send(record, (metadata, exception) -> {
-    if (exception != null) {
-        log.error("Send failed: topic={} key={}", record.topic(), record.key(), exception);
-    } else {
-        log.info("Sent: topic={} partition={} offset={}",
-            metadata.topic(), metadata.partition(), metadata.offset());
-    }
-});
 ```
 
 ---
@@ -228,73 +198,21 @@ while (running) {
 
 **Rule:** choose by upgrade order and replay. A replayable topic whose retention spans several schema versions needs a transitive mode; a non-transitive check only proves compatibility with the latest version. Money is a decimal logical type or integer minor units with a currency — never `float`/`double`.
 
-### Schema Registry API
-
-```bash
-# Register schema
-curl -X POST http://schema-registry:8081/subjects/orders-value/versions \
-  -H "Content-Type: application/vnd.schemaregistry.v1+json" \
-  -d '{"schema": "{\"type\":\"record\",\"name\":\"Order\",...}"}'
-
-# Check compatibility
-curl -X POST http://schema-registry:8081/compatibility/subjects/orders-value/versions/latest \
-  -H "Content-Type: application/vnd.schemaregistry.v1+json" \
-  -d '{"schema": "{...new schema...}"}'
-
-# List subjects
-curl http://schema-registry:8081/subjects
-```
-
 ---
 
 ## Kafka Connect
 
-### Source Connector (DB -> Kafka)
+Kafka Connect moves data between Kafka and external systems with configured connectors instead of custom consumers.
 
-```json
-{
-  "name": "postgres-orders-source",
-  "config": {
-    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
-    "database.hostname": "postgres",
-    "database.port": "5432",
-    "database.user": "debezium",
-    "database.dbname": "orders_db",
-    "table.include.list": "public.orders",
-    "topic.prefix": "cdc",
-    "plugin.name": "pgoutput",
-    "slot.name": "debezium_orders",
-    "publication.name": "orders_pub",
-    "transforms": "route",
-    "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
-    "transforms.route.regex": "cdc\\.public\\.(.*)",
-    "transforms.route.replacement": "orders.$1.events"
-  }
-}
-```
-
-### Sink Connector (Kafka -> External)
-
-```json
-{
-  "name": "elasticsearch-sink",
-  "config": {
-    "connector.class": "io.confluent.connect.elasticsearch.ElasticsearchSinkConnector",
-    "topics": "processed-orders",
-    "connection.url": "http://elasticsearch:9200",
-    "key.ignore": "false",
-    "schema.ignore": "false",
-    "behavior.on.null.values": "delete",
-    "write.method": "upsert"
-  }
-}
-```
+- **Source (change data capture):** a log-based connector (for example Debezium for PostgreSQL) reads the database log through a replication slot. An unconsumed slot retains WAL on the database, so monitor slot lag and drop slots of removed connectors.
+- **Sink:** use upsert writes keyed on the record key so redelivery is idempotent; a sink that appends turns at-least-once delivery into duplicates.
+- Connector class names and options differ per connector and version; take them from its documentation.
 
 ---
 
 ## Share Groups
 
-Share groups (KIP-932, "queues for Kafka") give queue-like consumption on a topic: any member can receive records from any partition, each record is acknowledged individually (accept, release, reject), and the broker counts delivery attempts. Status: early access in Kafka 4.0, preview in 4.1, production-ready in 4.2; client support outside the Java client varies, so check your client before designing around them.
+Share groups (KIP-932, "queues for Kafka") give queue-like consumption on a topic: any member can receive records from any partition, each record is acknowledged individually (accept, release, reject), and the broker counts delivery attempts. Status by Kafka version: see the volatile facts at the top of this file. Client support outside the Java client varies, so check your client before designing around them.
 
 | Feature | Consumer Groups | Share Groups |
 |---------|----------------|--------------|
@@ -319,9 +237,8 @@ Example: orders.payment.completed
 ```
 
 ### Partition Count Guidelines
-- Start with `max(expected_throughput_MB/s, expected_consumer_count)`
+- Partitions >= max(target throughput / measured per-partition throughput for your message size, maximum parallel consumers you will run), plus headroom for growth
 - Partitions can be added but never removed; adding them changes which partition a key maps to, so per-key ordering breaks across the change — size up front for keyed topics
-- Common starting points: 6 for low volume, 12-24 for medium, 50+ for high
 
 ### Retention Settings
 ```properties

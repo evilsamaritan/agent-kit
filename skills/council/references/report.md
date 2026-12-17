@@ -1,6 +1,13 @@
 # Council Artifacts
 
-Every session writes two files, by default to the working directory. The procedure that writes them is step 5 of [run.md](../workflows/run.md).
+## Contents
+
+- [HTML report — use the template](#html-report--use-the-template)
+- [Report fields](#report-fields)
+- [Editing the template](#editing-the-template)
+- [Markdown transcript](#markdown-transcript)
+
+Every session writes two files, by default to the working directory. The procedure that writes them is [Write the artifacts](../workflows/run.md#5-write-the-artifacts).
 
 ```
 council-report-<YYYYMMDD-HHMMSS>.html       # visual briefing
@@ -13,61 +20,26 @@ Same timestamp for both files. ISO-style timestamps so filename sort = chronolog
 
 ## HTML report — use the template
 
-**Do not hand-author the HTML.** A finished template lives at [assets/report-template.html](../assets/report-template.html). Read it, substitute the placeholders below, and write the result to `council-report-<timestamp>.html`.
-
-This is deliberate: every council report must look identical across sessions so the user can scan a series of them without recalibrating. No redesign. No per-session personality. No "let me improve the layout this time."
-
-### Substitution table
-
-| Placeholder | Content | HTML-escape? |
-|-------------|---------|--------------|
-| `{{TITLE}}` | First 60 chars of the framed question, single line, ellipsis if truncated | yes |
-| `{{TIMESTAMP_HUMAN}}` | Human-readable date+time, e.g. `17 May 2026 · 13:52` (appears in header and footer) | no |
-| `{{FRAMED_QUESTION_HTML}}` | Framed question, paragraphs preserved as `<p>...</p>` | yes (then wrap in `<p>`) |
-| `{{VERDICT_AGREES_HTML}}` | Chair's "Where the council agrees" body, as `<p>` paragraphs | yes |
-| `{{VERDICT_CLASHES_HTML}}` | Chair's "Where the council clashes" body | yes |
-| `{{VERDICT_BLIND_SPOTS_HTML}}` | Chair's "Blind spots the council caught" body | yes |
-| `{{VERDICT_RECOMMENDATION_HTML}}` | Chair's "The recommendation" body | yes |
-| `{{VERDICT_NEXT_STEP_HTML}}` | Chair's "The one thing to do first" body — **must be one item, not a list** | yes |
-| `{{ALIGNED_ON}}` | One-sentence summary of consensus points (derived from "agrees") | yes |
-| `{{DIVERGED_ON}}` | One-sentence summary of clash points (derived from "clashes") | yes |
-| `{{RESPONSE_CONTRARIAN_HTML}}` | Full Contrarian response, paragraphs as `<p>` | yes |
-| `{{RESPONSE_FIRST_PRINCIPLES_HTML}}` | Full First Principles response | yes |
-| `{{RESPONSE_EXPANSIONIST_HTML}}` | Full Expansionist response | yes |
-| `{{RESPONSE_OUTSIDER_HTML}}` | Full Outsider response | yes |
-| `{{RESPONSE_EXECUTOR_HTML}}` | Full Executor response | yes |
-| `{{PEER_REVIEW_BLOCKS_HTML}}` | Five reviewer blocks concatenated (see format below) | yes |
-| `{{TRANSCRIPT_FILENAME}}` | `council-transcript-<same-timestamp>.md` | no |
-
-### HTML-escaping rule
-
-Before substitution, run each user-supplied string through:
+**Do not hand-author the HTML.** A finished template lives at [assets/report-template.html](../assets/report-template.html) and [render-report.mjs](../scripts/render-report.mjs) fills it. Every council report looks the same across sessions so the user can scan a series of them without recalibrating: no redesign, no per-session personality.
 
 ```
-&  →  &amp;
-<  →  &lt;
->  →  &gt;
-"  →  &quot;
+node scripts/render-report.mjs fields.json council-report-<timestamp>.html
 ```
 
-Apply `&amp;` first so it doesn't double-escape the others. Advisor responses are model output and can contain stray angle brackets; escaping is mandatory.
+Run it from the skill's directory. The script escapes `& < > "` in every text, wraps blank-line paragraphs in `<p>`, builds the five reviewer blocks, and exits non-zero on a missing field, a wrong review count, or a template placeholder without a field. Fields hold plain text, not HTML.
 
-### Paragraph wrapping
+### Report fields
 
-Sub-agent responses come back as plain text with blank-line paragraph breaks. Convert each paragraph to `<p>...</p>` so spacing renders correctly inside the template's content blocks. Do not introduce `<br>`, `<div>`, or other tags — paragraphs only.
-
-### Peer review block format
-
-For each of the 5 reviewers, generate:
-
-```html
-<div class="review-block">
-  <h4>Reviewer N</h4>
-  <p>{review text, HTML-escaped, paragraphs wrapped}</p>
-</div>
-```
-
-Concatenate all 5 blocks into `{{PEER_REVIEW_BLOCKS_HTML}}`. The anonymization mapping (A→advisor) is **not** rendered in the HTML — that belongs only in the transcript.
+| Field | Content |
+|-------|---------|
+| `framedQuestion` | The framed question; the title is its first 60 characters |
+| `timestampHuman` | Human-readable date and time, e.g. `17 May 2026 · 13:52` (header and footer) |
+| `verdict.agrees`, `verdict.clashes`, `verdict.blindSpots`, `verdict.recommendation`, `verdict.nextStep` | The chair's five sections without their headers; `nextStep` is one item, not a list |
+| `alignedOn` | One sentence on the consensus points |
+| `divergedOn` | One sentence on the clash points |
+| `responses.contrarian`, `.firstPrinciples`, `.expansionist`, `.outsider`, `.executor` | Each advisor's full response |
+| `reviews` | Array of the five reviews; the anonymization mapping is not rendered, it belongs only in the transcript |
+| `transcriptFilename` | `council-transcript-<same-timestamp>.md` |
 
 ---
 

@@ -1,6 +1,6 @@
 # PlantUML
 
-Use PlantUML when the project chose it, or when a view needs UML semantics the primary language cannot state. Keep the primary language for the project's other views. Selection: [selection.md](selection.md).
+Use PlantUML when the project chose it, or when a view needs UML semantics the primary language cannot state. Keep the primary language for the project's other views. Selection: [selection.md](selection.md). Volatile facts (unverified: no check date): command-line option forms below; check them against the installed version.
 
 ## Preserve UML meaning
 

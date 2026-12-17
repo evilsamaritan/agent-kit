@@ -1,7 +1,6 @@
 ---
 name: html
-description: "Write semantic HTML. Use for document structure, landmarks, forms, labels, native controls, media, metadata, and accessible markup."
-user-invocable: true
+description: "Write semantic HTML. Use for document structure, landmarks, form markup, labels, native controls, media, and head metadata. Not ARIA or keyboard behavior (accessibility), not form flow design (design)."
 ---
 
 # HTML5
@@ -15,7 +14,7 @@ Semantic markup carries meaning to assistive technology, crawlers, and reader mo
 - Every `<img>` has `alt` — empty (`alt=""`) for decorative, descriptive for content
 - Every form `<input>` has a `<label>` — explicit `for`/`id` or implicit wrapping
 - Exactly one `<main>` per document
-- `<html lang="...">` is non-negotiable — required for screen readers, hyphenation, bidi
+- `<html lang="...">` is required — screen readers, hyphenation, and bidi depend on it
 - `<button>` for actions, `<a href>` for navigation — never interchange
 - Never attach click handlers to `<div>` / `<span>` for button behaviour
 - Headings go in order (h1 → h2 → h3) — never skip levels to hit a style
@@ -40,62 +39,25 @@ Semantic markup carries meaning to assistive technology, crawlers, and reader mo
 
 Landmark roles are implicit: `<nav>` = `role="navigation"`, `<main>` = `role="main"`, `<aside>` = `role="complementary"`, `<search>` = `role="search"`, `<header>` in body = `role="banner"`, `<footer>` in body = `role="contentinfo"`. Never add redundant ARIA roles to semantic elements.
 
-`<search>` is the landmark container for search/filter forms; use it instead of `<div role="search">`.
-
 ---
 
 ## Document Outline
 
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Page title — Site</title>
-  </head>
-  <body>
-    <a href="#main" class="skip-link">Skip to content</a>
-    <header><!-- masthead, primary nav --></header>
-    <nav aria-label="Primary"><!-- global nav --></nav>
-    <main id="main">
-      <h1>Page title</h1>
-      <!-- content -->
-    </main>
-    <footer><!-- legal, secondary nav --></footer>
-  </body>
-</html>
-```
+Start from `<!doctype html>` and `<html lang>`, with `<meta charset="utf-8">` first in `<head>`, the viewport meta, and a unique descriptive `<title>`.
 
-- Skip link must be the first focusable element
+- A skip link is the first focusable element and targets `<main id="main">`
 - Heading order follows visual hierarchy, not typographic preference
-- Multiple `<nav>` or `<aside>` elements are allowed — distinguish with `aria-label`
+- Multiple `<nav>` or `<aside>` elements are allowed — distinguish them with `aria-label`
 
 ---
 
 ## Forms
 
-```html
-<form>
-  <fieldset>
-    <legend>Sign in</legend>
-
-    <label for="email">Email</label>
-    <input id="email" name="email" type="email"
-           autocomplete="email" required>
-
-    <label for="pw">Password</label>
-    <input id="pw" name="password" type="password"
-           autocomplete="current-password" required minlength="8">
-
-    <button type="submit">Sign in</button>
-  </fieldset>
-</form>
-```
+Pair each `<label for>` with its `<input id>` (or wrap the input), group related controls in `<fieldset>` with `<legend>`, and put submission on a `<button type="submit">`.
 
 - **Types carry behaviour.** `type="email"`, `type="tel"`, `type="url"`, `type="number"`, `type="date"`, `type="search"` — each changes the on-screen keyboard, validation, and parsing.
 - **`autocomplete` is not optional.** Password managers, OS autofill, and 2FA flows rely on it: `email`, `current-password`, `new-password`, `one-time-code`, `street-address`, `cc-number`. Use `autocomplete="off"` only when truly unique (and accept that browsers may override).
-- **Group related fields** in `<fieldset>` with `<legend>` — AT announces the group when any field gets focus.
+- **Group related fields** in `<fieldset>` with `<legend>` — AT announces the group when any field gets focus. Error announcement, focus handling, and ARIA for forms are in `accessibility`; flow design is in `design`.
 - **Native validation first.** `required`, `pattern`, `minlength`, `maxlength`, `min`, `max`, `step`. Custom JS validation layers on top; never replaces.
 - **Submission is a `<button type="submit">` inside a `<form>`** — this gives Enter-to-submit and form data serialization for free.
 
@@ -104,37 +66,17 @@ Landmark roles are implicit: `<nav>` = `role="navigation"`, `<main>` = `role="ma
 ## Images & Media
 
 ```html
-<!-- Content image -->
-<img src="photo.jpg" alt="Two climbers on a granite face at sunset"
-     width="1200" height="800" loading="lazy">
-
-<!-- Decorative image (conveys nothing new) -->
-<img src="divider.svg" alt="">
-
 <!-- Resolution switching: the browser picks from srcset using sizes -->
 <img src="photo-800.jpg"
      srcset="photo-400.jpg 400w, photo-800.jpg 800w, photo-1600.jpg 1600w"
      sizes="(min-width: 60rem) 50vw, 100vw"
-     alt="..." width="800" height="533">
-
-<!-- Art-directed responsive image: different crops per breakpoint -->
-<picture>
-  <source media="(min-width: 900px)" srcset="wide.jpg">
-  <source media="(min-width: 500px)" srcset="medium.jpg">
-  <img src="narrow.jpg" alt="..." width="800" height="600">
-</picture>
-
-<!-- Video with captions -->
-<video controls preload="metadata" poster="poster.jpg">
-  <source src="clip.mp4" type="video/mp4">
-  <track kind="captions" src="clip.en.vtt" srclang="en" label="English" default>
-</video>
+     alt="Two climbers on a granite face at sunset" width="800" height="533">
 ```
 
+- `<picture>` with `<source media>` is for art direction (different crops per breakpoint); use `srcset`/`sizes` for plain resolution switching
 - Always set `width` and `height` to reserve layout space (prevents CLS)
-- `loading="lazy"` for below-the-fold images; avoid on LCP hero images
-- `poster` on `<video>` for fast perceived load
-- Captions via `<track kind="captions">` — not cosmetic, legally required in many jurisdictions
+- `loading="lazy"` for below-the-fold images; avoid it on the LCP hero image
+- `<video>`: `poster` for fast perceived load, `preload="metadata"`, captions via `<track kind="captions">` — not cosmetic, legally required in many jurisdictions
 
 ---
 
@@ -161,33 +103,27 @@ Landmark roles are implicit: `<nav>` = `role="navigation"`, `<main>` = `role="ma
   );
 </script>
 
-<!-- Popover API for menus, tooltips, toasts -->
-<button popovertarget="menu">Menu</button>
-<div id="menu" popover>
-  <button>Profile</button>
-  <button>Settings</button>
-</div>
+<!-- Popover API: non-modal top-layer UI (disclosure panel, tooltip, toast).
+     An action menu with role="menu" also needs the pattern in `accessibility`. -->
+<button popovertarget="panel">Details</button>
+<div id="panel" popover>...</div>
 ```
 
 - `<dialog>` with `showModal()` — proper focus trap, `::backdrop`, Escape-to-close
-- Use the Popover API for layered UI instead of z-index hacks — see `web` skill
+- Use the Popover API for non-modal layered UI instead of z-index hacks (`web`); an action menu still needs `accessibility`'s menu pattern
 - `<details>`/`<summary>` beats custom JS accordions when the only requirement is show/hide
 
 ---
 
 ## Tables
 
-- Tables are for tabular data, never for layout
-- `<caption>` describes the table
-- `<thead>` / `<tbody>` / `<tfoot>` structure
-- `<th scope="col">` or `<th scope="row">` for header cells — critical for screen readers
-- `<td headers="id1 id2">` for complex multi-header tables
+Tables are for tabular data, never for layout. Use `<caption>`, `<th scope="col|row">` for header cells (critical for screen readers), and `headers="..."` only for complex multi-header tables.
 
 ---
 
 ## Head essentials
 
-Correct markup needs `<meta charset="utf-8">` first in `<head>`, the viewport meta, `<html lang>`, and a unique descriptive `<title>` (all shown in the outline above). Theme color and the web app manifest belong here too.
+Theme color and the web app manifest belong in `<head>` beside the essentials from the outline.
 
 ```html
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">

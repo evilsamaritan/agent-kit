@@ -66,7 +66,7 @@ A row that changes a public entry point, a persisted or wire name, or another mo
 
 ## 7. Slices
 
-Order the moves into slices, each one group that belongs together, by dependency: first the groups that depend on nothing still waiting to move, then the groups that depend on them, so each slice lands on homes that already exist. Each slice follows [restructuring without changing behavior](../references/refactoring.md): checks green before, verbatim moves, a temporary re-export when consumers are many, checks green after, one slice per commit. Remove the temporary re-exports in a final slice. Behavior changes found along the way go to separate changes.
+Order the moves into slices, each one group that belongs together, by dependency: first the groups that depend on nothing still waiting to move, then the groups that depend on them, so each slice lands on homes that already exist. Each slice follows the [move procedure](../references/moves.md): checks green before, verbatim moves, consumers migrated in the same slice, checks green after, one slice per commit. A temporary re-export follows the bridge condition stated there. Behavior changes found along the way go to separate changes.
 
 ## 8. Report
 

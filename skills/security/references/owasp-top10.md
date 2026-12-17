@@ -6,13 +6,13 @@ Edition: OWASP Top 10:2025, the current edition at top10.owasp.org (checked Octo
 
 | # | Category | What to check |
 |---|----------|---------------|
-| A01 | Broken Access Control | Missing authorization on routes and objects, IDOR, privilege escalation through hidden or mass-assigned parameters, CORS misuse, CSRF on state-changing requests. **Sub-check: SSRF**: server fetches a URL from user input without an allowlist, internal or metadata endpoints reachable. |
+| A01 | Broken Access Control | Missing authorization on routes and objects, IDOR, privilege escalation through hidden or mass-assigned parameters, CORS misuse, CSRF on state-changing requests (rules: `auth`). **Sub-check: SSRF**: server fetches a URL from user input without an allowlist, internal or metadata endpoints reachable. |
 | A02 | Security Misconfiguration | Debug endpoints in production, default credentials, verbose errors, missing hardening, overly open cloud or container permissions, missing security headers. |
 | A03 | Software Supply Chain Failures | Vulnerable or unmaintained dependencies, but also the build and distribution path: CI and build compromise, unpinned or unverified artifacts, install scripts, typosquatting, unsigned releases, missing provenance. |
 | A04 | Cryptographic Failures | Weak or deprecated algorithms (MD5 and SHA-1 for integrity, DES), hardcoded keys, predictable IVs, plaintext secrets at rest, missing TLS. |
 | A05 | Injection | SQL, NoSQL, command, template, LDAP, XSS. Check every boundary from untrusted input to a query, shell, template, or renderer. |
 | A06 | Insecure Design | Missing rate limits on abuse-prone flows, no lockout, undocumented trust boundaries, business-logic abuse, no threat model. |
-| A07 | Authentication Failures | Session fixation, tokens in URLs, predictable tokens, no session rotation, weak recovery flows, missing MFA where required. |
+| A07 | Authentication Failures | Session fixation, tokens in URLs, predictable tokens, no session rotation, weak recovery flows, missing MFA where required (rules: `auth`). |
 | A08 | Software or Data Integrity Failures | Unsigned updates, deserialization of untrusted data, trust in unverified plugins or CDN scripts, unauthenticated build inputs. |
 | A09 | Security Logging and Alerting Failures | No audit trail of security events, secrets or personal data in logs, no alerting on suspicious patterns. |
 | A10 | Mishandling of Exceptional Conditions | Fail-open on errors, error messages that leak internals, unhandled exceptions leaving inconsistent state, resource exhaustion on error paths, swallowed errors that skip a security check. |

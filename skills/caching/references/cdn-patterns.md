@@ -93,7 +93,7 @@ curl -X POST https://api.cloudflare.com/client/v4/zones/ZONE/purge_cache \
 
 ### Best Practices
 - Tag generously: each response can have multiple surrogate keys
-- Purge specifically: purge by key, not by URL pattern
+- Purge specifically: prefer surrogate key; purge by path or prefix only for deploy-wide template changes
 - Automate: trigger purge from CMS/API on content change
 - Monitor purge rate: high purge rate = TTL too long or too much dynamic content
 

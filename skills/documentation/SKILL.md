@@ -1,7 +1,6 @@
 ---
 name: documentation
 description: "Write or review technical documents: pick the document type, structure it for its reader, keep it true. Use for READMEs, tutorials, how-tos, references, Markdown plans, onboarding guides, documenting an agreed design, ADR placement, changelog wording, and docs-as-code. Do NOT use for deciding architecture (architecture) or API contracts (api-design)."
-user-invocable: true
 ---
 
 # Technical Documentation
@@ -28,7 +27,7 @@ Choose the document type, write it for one reader and one task, and keep it true
 | How changelog entries are produced (changesets, generated notes), versioning (wording quality of changelog entries and migration guides stays in documentation) | `release-engineering` |
 | Runbook template tied to alerts | `observability` ([alerting-patterns.md](../observability/references/alerting-patterns.md#runbook-structure)); incident practice in `reliability` |
 | `llms.txt` and public-docs findability | `seo` |
-| Descriptions of LLM-callable tools and skills | `skill-creator` |
+| Descriptions of skills | `skill-creator` |
 | Diagram notation and source | `diagrams` |
 | Accessibility of the published docs | `accessibility` |
 
@@ -128,7 +127,7 @@ Field table and config-file patterns: [patterns.md](references/patterns.md#confi
 - `release-engineering` — changelog production, versioning, release notes cadence
 - `observability`, `reliability` — runbooks, alerts, incident practice
 - `seo` — findability of public docs, `llms.txt`
-- `skill-creator` — descriptions and triggers for skills and LLM-callable tools
+- `skill-creator` — descriptions and triggers for skills
 - `accessibility` — accessible published docs (alt text, heading structure, contrast)
 
 ## References

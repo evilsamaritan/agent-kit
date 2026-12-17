@@ -1,7 +1,6 @@
 ---
 name: javascript
 description: "Write or review JavaScript/TypeScript. Use for TypeScript types, generics and tsconfig, ESM/CJS modules and package.json exports, async/await and the event loop, Node.js/Deno/Bun runtime choice, and build tooling: bundlers, package managers, workspaces, lint, format. Not for React or Vue component code."
-user-invocable: true
 ---
 
 # JavaScript
@@ -20,7 +19,7 @@ JavaScript and TypeScript: language features, module system, async model, runtim
 - Optional chaining (`?.`) and nullish coalescing (`??`) over `&&` chains; `structuredClone()` for deep copies.
 - `Object.groupBy()` / `Map.groupBy()` and the `Set` methods (union, intersection, difference) replace hand-written helpers.
 - Iterators and generators (`function*`, `Symbol.iterator`) for lazy sequences.
-- `using` / `await using` (explicit resource management) and `Temporal` (replacement for `Date`) are finished TC39 proposals slated for ES2027; check the target runtime's support and fall back to transpilation or a polyfill for older runtimes. Support by runtime is in [runtime-patterns.md](references/runtime-patterns.md#language-feature-support).
+- `using` / `await using` (explicit resource management) and `Temporal` (replacement for `Date`) need a support check against the target runtime; polyfill or transpile for older ones. Status by runtime: [runtime-patterns.md](references/runtime-patterns.md#language-feature-support).
 - Import attributes: `import data from './data.json' with { type: 'json' }`.
 
 ---
@@ -59,8 +58,8 @@ JavaScript is single-threaded with an event loop: synchronous code runs to compl
 **Key rules:**
 - Choose the combinator by contract: `Promise.all` when every result is required, `Promise.allSettled` when partial failure is acceptable, `Promise.any` for the first success, `Promise.race` for the first outcome.
 - Pass an `AbortSignal` into work that can be cancelled (`fetch`, timers, your own loops); `AbortSignal.timeout(ms)` and `AbortSignal.any([...])` compose deadlines.
-- Every promise is awaited, returned, or has a `.catch`; unhandled rejections crash Node.js by default.
-- Async work has an owner that cancels it and releases what it holds on every path (`development`).
+- Every promise is awaited, returned, or has a `.catch`; unhandled rejections crash Node.js by default. Type `catch (err: unknown)` and narrow; when wrapping a lower-level error, keep it with `new Error(msg, { cause })`.
+- Async work, timers and listeners have an owner that cancels them and releases what they hold on every path (`development`: async work has an owner).
 
 Patterns, Node-specific ordering, concurrency limiting, and pitfalls: [async-patterns.md](references/async-patterns.md).
 
@@ -72,12 +71,12 @@ Patterns, Node-specific ordering, concurrency limiting, and pitfalls: [async-pat
 Which JS/TS runtime?
 ├── What does the deployment platform support? → use that; platform limits decide before preferences do
 ├── Does the project need native addons or specific npm packages? → Node.js has the broadest compatibility; test them on Deno or Bun before committing
-├── Is least-privilege execution needed for third-party code? → Deno's permission flags, or Node's opt-in `--permission` model (stable since Node 22.13 and 23.5; a guard against accidents, not a boundary against malicious code per the Node docs); for hostile code use OS-level isolation
+├── Is least-privilege execution needed for third-party code? → Deno's permission flags, or Node's opt-in `--permission` model (a guard against accidents, not a boundary against malicious code per the Node docs); for hostile code use OS-level isolation
 ├── Should the same code run on several runtimes? → write to Web Standard APIs (Request/Response, fetch, Web Streams)
 └── Otherwise → Node.js LTS, the default for services and tooling
 ```
 
-Node.js 22.18+ and 24 run `.ts` files by stripping types with no flag (stable in 24.12+ and 25.2+; write `erasableSyntaxOnly: true` in tsconfig, so no enums or namespaces); Deno and Bun run TypeScript natively. None of them type-check at runtime: run `tsc --noEmit`.
+Node, Deno and Bun can run `.ts` files directly (Node strips types; write `erasableSyntaxOnly: true` in tsconfig, so no enums or namespaces; versions in [typescript.md](references/typescript.md#native-ts-execution)). None of them type-check at runtime: run `tsc --noEmit`.
 
 Differences in APIs, servers, lifecycle, and testing: [runtime-patterns.md](references/runtime-patterns.md).
 
@@ -102,7 +101,7 @@ function handle(r: Result<string>) {
 function assertNever(value: never): never { throw new Error(`Unhandled variant: ${String(value)}`); }
 ```
 
-- **Open families** — providers, document types, widgets that keep growing are not unions consumed by `switch` or `instanceof` chains. Put the behavior on each class, or keep one table at the registration that maps each kind to its module, typed `Record<Kind, KindModule>` so the type checker proves it complete — never a per-consumer table of per-kind values. Consumers call the operation (`development`).
+- **Open families** (kinds that keep growing) are not a union read by `switch` chains (`development`: exhaustive dispatch). In TypeScript, keep one registry typed `Record<Kind, KindModule>` so the compiler proves it complete.
 
 ### Generics Quick Reference
 
@@ -114,7 +113,7 @@ function assertNever(value: never): never { throw new Error(`Unhandled variant: 
 | **Template literal** | String types | `` `on${Capitalize<string>}` `` |
 | **Infer** | Extract inner types | `T extends Promise<infer U> ? U : T` |
 
-Rule: if a generic has > 3 type parameters, refactor.
+A generic whose signature is harder to read than the code it types should be simplified.
 
 ### Utility Types
 
@@ -130,7 +129,7 @@ Rule: if a generic has > 3 type parameters, refactor.
 
 ### tsconfig
 
-Set `strict`, `module`, `moduleResolution`, `target`, and `types` explicitly, and turn on `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` for new code. The decision tree per project type, and what changed in TypeScript 6 and 7, are in [typescript.md](references/typescript.md#tsconfig-decision-tree).
+Set `strict`, `module`, `moduleResolution`, `target`, and `types` explicitly, and turn on `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` for new code (the latter can conflict with third-party types; keep `strict` regardless). The decision tree per project type, and what changed in TypeScript 6 and 7, are in [typescript.md](references/typescript.md#tsconfig-decision-tree).
 
 → Advanced type patterns: [typescript.md](references/typescript.md)
 
@@ -147,13 +146,13 @@ Bundler, package manager, workspace, lint, format, type-check, and git-hook choi
 1. **`any` abuse** — use `unknown` and narrow; `any` disables type checking and spreads virally
 2. **Over-complex generics** — if the type is harder to read than the code, simplify
 3. **Ignoring strict mode** — `strict: false` defeats TypeScript's value
-4. **Type assertions over narrowing** — `as T` hides bugs; use type guards
+4. **Assertions and suppressions over narrowing** — `as T`, `as unknown as T`, `value!` and `// @ts-ignore` compile whatever the runtime value is. Narrow with a type guard or an assertion function that throws with context; check a literal with `satisfies`, which keeps its narrow type. When a suppression is unavoidable, `// @ts-expect-error` with the reason fails once the error is gone
 5. **Enums in native execution** — use `as const` objects or string literal unions
 6. **Callback hell** — use async/await; promisify legacy callbacks
 7. **Unhandled promise rejections** — always catch or use `.catch()`; Node.js crashes on unhandled
 8. **Blocking the event loop** — CPU work off main thread via workers
 9. **`var` declarations** — use `const` by default, `let` when mutation needed
-10. **Timers and listeners without an owner** — a timeout, interval, or event listener that nothing cancels on teardown
+10. **Mutating what the caller passed** — `sort`, `reverse`, `splice`, `push` and property writes change the caller's value, and a spread copies one level (`{ ...user }` still shares `user.address`). Use `toSorted`, `toReversed`, `toSpliced` or `with` where the target runtime has them, or copy the level you change; a `readonly T[]` parameter makes the compiler reject the mutation
 
 ---
 
@@ -164,7 +163,7 @@ Bundler, package manager, workspace, lint, format, type-check, and git-hook choi
 - **backend** — server frameworks, middleware, API patterns, lifecycle and shutdown design
 - **frontend** — UI structure, state ownership, rendering strategy, barrel-file rule
 - **web** — browser APIs, fetch, service workers
-- **testing** — test strategy; runner configuration is in the runtime and build-tooling references
+- **testing** — test strategy and runner choice; the built-in runners of each runtime are in runtime-patterns
 - **ci-cd** — pipeline design around the tooling here
 
 ## References

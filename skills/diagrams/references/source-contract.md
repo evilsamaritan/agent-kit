@@ -21,7 +21,7 @@ How a diagram source is stored, varied, compiled, reviewed, and passed to other 
 | Standalone diagram with no document | sidecar next to the artifact that uses it; no document needed |
 | Graph extracted from code | the extractor plus its filter; the emitted `.dot` is regenerated, not edited |
 
-A build may extract a fence and compile it; then the fence stays authoritative and no sidecar duplicates it. Never keep the same topology in two languages to satisfy two renderers.
+A build may extract a fence and compile it; then the fence stays authoritative and no sidecar duplicates it. Keeping the same topology in two languages to satisfy two renderers makes two models that drift.
 
 ## Variants from one source
 
@@ -50,16 +50,7 @@ Renaming entities or changing endpoints, direction of a relationship, cardinalit
 
 ## Context around a diagram
 
-Place next to every consequential diagram:
-
-- a precise title phrased as the question it answers;
-- scope and abstraction level;
-- status: current, proposed, transitional, or retiring;
-- one-sentence takeaway;
-- a legend when line styles or colors carry meaning;
-- a textual equivalent of consequential relationships, cardinality, or failure paths (screen readers and plain-text diffs depend on it).
-
-A diagram of a proposal says it is proposed. Status is a word, not only a color.
+Title, scope, status, takeaway, legend, and textual equivalent: [Core rule 8](../SKILL.md#core-rules) (say what it is).
 
 ## Responsibility and handoff
 

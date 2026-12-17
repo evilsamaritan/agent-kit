@@ -1,7 +1,6 @@
 ---
 name: go
 description: "Write or review Go. Use for .go/go.mod, goroutines, channels, interfaces, errors, generics, context, modules, and Go tests."
-user-invocable: true
 ---
 
 # Go
@@ -13,18 +12,17 @@ Idiomatic Go: modules, interfaces, errors, generics, concurrency with context.
 **Hard rules:**
 - `gofmt` is not optional — all code is formatted with `gofmt`/`goimports`
 - Errors are values — handle them explicitly; never discard one silently, and an explicit `_ =` needs a comment saying why
-- Accept interfaces, return structs
+- Accept interfaces, return structs; return an interface when the concrete type must stay unexported
 - `context.Context` is the first parameter of anything that does I/O or can be cancelled
 - Avoid `init()` for application logic: use explicit initialization in `main`. It is fine for registration in imported packages (database drivers, codecs)
 - No `panic()` for recoverable errors in library code — return errors
 - No global mutable state — pass dependencies explicitly
 - Use a mutex to protect state, and channels to hand off ownership or work
+- Set timeouts on `http.Client` and `http.Server` (`ReadHeaderTimeout`); the zero values never time out
 
 ---
 
 ## Core Mental Model
-
-Go favors **simplicity over cleverness**, **composition over inheritance**, and **explicit over implicit**. The language deliberately omits features (no inheritance, no exceptions, limited generics) to keep code readable by anyone.
 
 **Zero values** — every type has a useful zero value. `""` for strings, `0` for numbers, `nil` for pointers/slices/maps/channels/interfaces, `false` for bools. Design structs so zero value is valid.
 
@@ -54,8 +52,6 @@ func (s *PostgresStore) GetUser(ctx context.Context, id string) (User, error) { 
 ---
 
 ## Error Handling
-
-Errors are the most important Go pattern. Get this right.
 
 ```go
 // Wrap with context at each layer
@@ -110,7 +106,6 @@ if err := g.Wait(); err != nil {
 
 ### context.Context
 
-- First parameter to every function that does I/O or may be cancelled
 - `context.WithCancel` — manual cancellation
 - `context.WithTimeout` — deadline-based cancellation
 - `context.WithValue` — request-scoped metadata only (trace IDs, auth), never for function parameters
@@ -118,19 +113,7 @@ if err := g.Wait(); err != nil {
 
 ### Goroutine Leak Prevention
 
-```go
-// ALWAYS ensure goroutines can exit
-func process(ctx context.Context) {
-    go func() {
-        select {
-        case <-ctx.Done():
-            return // goroutine exits when context cancelled
-        case result := <-work:
-            handle(result)
-        }
-    }()
-}
-```
+Every goroutine needs an exit path tied to a context or a closed channel; see [concurrency-patterns.md](references/concurrency-patterns.md#goroutine-lifecycle-management).
 
 ---
 
@@ -204,9 +187,9 @@ func TestParse(t *testing.T) {
 | `t.Cleanup(fn)` | Register cleanup (runs after test, LIFO) |
 | `testing.Short()` | Skip slow tests with `-short` flag |
 | `func FuzzX(f *testing.F)` | Fuzz testing |
-| `func BenchmarkX(b *testing.B)` | Benchmarks (`b.Loop()` in newer versions) |
-| `t.Context()` | Context cancelled when the test ends (newer versions) |
-| `synctest.Test` | Deterministic tests of timers and goroutines with virtual time (newer versions) |
+| `func BenchmarkX(b *testing.B)` | Benchmarks (`b.Loop()`, see go-versions.md) |
+| `t.Context()` | Context cancelled when the test ends (see go-versions.md) |
+| `synctest.Test` | Deterministic tests of timers and goroutines with virtual time (see go-versions.md) |
 | `testify`, `go-cmp` | Optional assertion and comparison helpers |
 
 ---
@@ -298,7 +281,7 @@ golangci-lint run               # comprehensive linter (replaces many individual
 go test ./... -race -count=1    # tests with race detector
 go test ./... -bench=.          # run benchmarks
 go tool pprof                   # CPU/memory profiling
-go fix ./...                    # apply the toolchain's code modernizers (newer versions)
+go fix ./...                    # apply the toolchain's code modernizers (see go-versions.md)
 ```
 
 Use the project's `golangci-lint` configuration. If none exists, start from the defaults and add `errcheck`, `errorlint`, and `exhaustive` (for switches over closed sets); the config file format differs between golangci-lint v1 and v2, so check the version before writing one.
@@ -313,12 +296,9 @@ Use the project's `golangci-lint` configuration. If none exists, start from the 
 | 2 | Nil interface trap | `(*T)(nil)` is not `nil` interface | Compare concrete type to nil before wrapping |
 | 3 | Slice append to shared backing | `append` may mutate original | Copy or pre-allocate with `make([]T, 0, cap)` |
 | 4 | `context.Value` for dependencies | Invisible, untyped coupling | Pass dependencies as function parameters |
-| 5 | `init()` doing application setup | Hidden side effects, untestable | Explicit initialization in `main()`; `init()` only for registration |
-| 6 | Naked returns in long functions | Unreadable, error-prone | Name returns only for documentation |
-| 7 | `panic` in library code | Crashes caller, unrecoverable | Return errors — let caller decide |
-| 8 | Ignoring `errcheck` | Silently swallowed errors | Handle every error or explicitly `_ =` with comment |
-| 9 | Large interfaces | Hard to implement, hard to mock | 1-2 method interfaces, compose as needed |
-| 10 | `sync.Mutex` on value receiver | Lock copied, not shared | Always pointer receiver for mutex-holding structs |
+| 5 | Naked returns in long functions | Unreadable, error-prone | Name returns only for documentation |
+| 6 | Large interfaces | Hard to implement, hard to mock | 1-2 method interfaces, compose as needed |
+| 7 | `sync.Mutex` on value receiver | Lock copied, not shared | Always pointer receiver for mutex-holding structs |
 
 ---
 

@@ -1,7 +1,6 @@
 ---
 name: kubernetes
 description: "Build or troubleshoot Kubernetes workloads. Use for manifests, Helm, Gateway API, operators, RBAC, autoscaling, networking, and cluster operations."
-user-invocable: true
 ---
 
 # Kubernetes — Orchestration & Cluster Management
@@ -10,14 +9,15 @@ Check the cluster's Kubernetes version and installed API versions (`kubectl vers
 
 ## Hard Rules
 
-- NEVER use `latest` image tag — pin tag + digest for deterministic deployments
-- NEVER store secrets in plain manifests — use External Secrets Operator or Sealed Secrets
-- ALWAYS set CPU and memory requests on every container, and a memory limit. CPU limits: omit unless the namespace needs them for quota, noisy-neighbour control, or Guaranteed QoS; CPU limits throttle bursts even when the node has idle CPU
-- ALWAYS define a readiness probe; add a startup probe for slow starters. Liveness is optional and must not check dependencies (probe semantics: `reliability`)
-- ALWAYS create PodDisruptionBudgets for production workloads
-- ALWAYS prefer namespace-scoped Roles over ClusterRoles unless cross-namespace access is required
-- ALWAYS enforce Pod Security Standards (`restricted` for production namespaces) and write manifests that pass it
-- Use Gateway API for new external traffic. The Ingress API still works but is frozen, and the ingress-nginx controller is retired
+- Pin images by tag and digest, never `latest`: rollouts stay deterministic
+- Keep secrets out of plain manifests: sync them from an external secret store, or commit them encrypted (operator example in [manifests-patterns.md](references/manifests-patterns.md))
+- Set CPU and memory requests on every container, and a memory limit. CPU limits: omit unless the namespace needs them for quota, noisy-neighbour control, or Guaranteed QoS; CPU limits throttle bursts even when the node has idle CPU
+- Define a readiness probe; add a startup probe for slow starters. Liveness is optional and must not check dependencies (probe semantics: `reliability`)
+- Create a PodDisruptionBudget for every production workload with 2 or more replicas (`maxUnavailable: 1`, or `minAvailable` below the replica count). A single-replica workload gets none: the budget would block every node drain; accept the disruption or add a replica
+- Spread replicated production workloads across nodes, and across zones where nodes span them: `topologySpreadConstraints` with `maxSkew: 1`. A PDB guards voluntary drains only; without a spread the scheduler may place all replicas on one node. Single-node dev clusters are the exception
+- Prefer namespace-scoped Roles over ClusterRoles unless cross-namespace access is required
+- Enforce Pod Security Standards (`restricted` for production namespaces) and write manifests that pass it, Jobs and CronJobs included
+- Use Gateway API for new external traffic. The Ingress API still works but is frozen (controller status: `networking` Volatile Facts)
 
 ---
 
@@ -68,6 +68,12 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname   # add a zone key where nodes span zones
+          whenUnsatisfiable: ScheduleAnyway     # DoNotSchedule when a hard spread is required
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: api }
       containers:
         - name: api
           image: registry.example.com/api:1.2.3@sha256:<digest>
@@ -219,7 +225,7 @@ Isolation requirement?
 | Blanket CPU limits | Throttling under bursts | Omit unless quota or QoS needs them |
 | One endpoint for liveness and readiness, checking dependencies | A shared outage restarts or drains every pod | Separate `/livez` and `/readyz`; no dependency checks in liveness |
 | Everything in the default namespace | No isolation | Namespace per team or environment |
-| Secrets in plain manifests | In git and visible in etcd | External Secrets Operator or Sealed Secrets; encrypt etcd at rest |
+| Secrets in plain manifests | In git and visible in etcd | External secret store sync or encrypted-in-git; encrypt etcd at rest |
 | No default-deny NetworkPolicy | Any pod reaches any pod | Deny, then allow, on an enforcing CNI |
 | `latest` tag | Non-deterministic rollouts | Pinned tag + digest |
 | Manifests that fail `restricted` | Rejected at admission | Container securityContext as above |
@@ -249,6 +255,6 @@ Isolation requirement?
 
 ## References
 
-- [manifests-patterns.md](references/manifests-patterns.md) — load for labels, shutdown and drain, native sidecars, Services, ConfigMaps and external secrets, Jobs, PDB, quotas, Pod Security Standards
+- [manifests-patterns.md](references/manifests-patterns.md) — load for shutdown and drain, native sidecars, external secrets, legacy Ingress, Jobs, PDB, quotas, Pod Security Standards
 - [helm-patterns.md](references/helm-patterns.md) — load for chart structure, values, helpers, hooks, tests, Helm 3 vs 4 commands
 - [operators-gateway.md](references/operators-gateway.md) — load for Gateway API resources and Ingress migration, operators (adopting and writing), VPA/KEDA/HPA tuning, Karpenter, service mesh enrolment

@@ -1,7 +1,6 @@
 ---
 name: react
-description: "Build or review React. Use for hooks, effects, state ownership, Suspense, Server Components, server functions, and React data flow."
-user-invocable: true
+description: "Build or review React. Use for hooks, effects, React state tools, Suspense, Server Components, server functions, and React data flow. Who owns each kind of state is in frontend."
 ---
 
 # React
@@ -86,21 +85,7 @@ Choose a framework that supports React Server Components if the project needs th
 
 ## State management
 
-Ownership rules (who owns server, URL, form, local, shared state) live in `frontend`. In React:
-
-```
-What kind of state?
-├── Data from a server → the framework's data layer, `use` with Suspense,
-│   or a server-state cache. Never copy it into a client store.
-├── Should survive reload or be linkable → URL (router search params)
-├── Draft values in a form → form state (`useActionState`, uncontrolled inputs,
-│   or a form library); the server cache owns the result
-├── One component's UI state → useState / useReducer
-├── Low-frequency, wide reach (theme, locale, session) → Context
-└── Client-only state read by distant components
-    → one owner module exposing operations (`useSyncExternalStore`-based store);
-      other code calls the operations (`development`: one writer)
-```
+State kinds and owners: see [frontend](../frontend/SKILL.md#decision-tree--who-owns-this-state). In React: server data → the framework's data layer, `use` with Suspense, or a server-state cache; URL state → router search params; form draft → `useActionState`, uncontrolled inputs or a form library; one component → `useState` / `useReducer`; theme, locale, session → Context; distant client state → one owner module on `useSyncExternalStore`.
 
 Product examples (server-state caches, external stores) → [hooks-patterns.md](references/hooks-patterns.md#state-tool-examples).
 
@@ -110,13 +95,13 @@ Product examples (server-state caches, external stores) → [hooks-patterns.md](
 
 1. **`useEffect` for derived state** — compute during render; memoize only if measured.
 2. **`useEffect` for data fetching** — use the framework's data layer, Suspense, or a server-state cache; raw effects create waterfalls and race conditions (if unavoidable, abort on cleanup).
-3. **Server data copied into a client store** — two caches that disagree.
-4. **A shared store with many writers** — expose operations from one owner.
-5. **Premature memoization** — measure first.
-6. **Importing a Server Component from a Client Component** — pass it as `children`.
-7. **Server function without a caller check** — see the rule above.
-8. **Context for high-frequency values** — every consumer re-renders; use a store with selectors.
-9. **Effect with missing dependencies or no cleanup** — stale closures and leaks.
+3. **Premature memoization** — measure first.
+4. **Importing a Server Component from a Client Component** — pass it as `children`.
+5. **Server function without a caller check** — see the rule above.
+6. **Context for high-frequency values** — every consumer re-renders; use a store with selectors.
+7. **Effect with missing dependencies or no cleanup** — stale closures and leaks.
+8. **Render output that differs between server and client** — `Date.now()`, random values, `toLocaleString()` without a fixed locale and time zone, or `typeof window` branches during render cause hydration mismatches. Pass the server's value as initial data, use `useId` for IDs, and read browser-only values after hydration (`useSyncExternalStore` with a server snapshot, or an effect).
+9. **Index or unstable keys; components defined inside components** — use a stable domain id as `key` (an index only for static lists); change a `key` on purpose to reset a subtree's state. Declare components at module level: one declared inside a render function is a new type every render and remounts, losing state.
 
 ---
 

@@ -186,18 +186,6 @@ Tests wire the same `App` with in-memory implementations; no mocking framework i
 
 ## Ownership Review
 
-```rust
-// Prefer borrowing in functions: the caller decides lifetime
-pub fn process(data: &[u8]) -> Result<Output, Error>   // NOT: data: Vec<u8>
-pub fn lookup(key: &str) -> Option<&Value>              // NOT: key: String
-
-// Use Cow when sometimes you allocate, sometimes you borrow
-pub fn normalize(s: &str) -> Cow<'_, str> {
-    if needs_change(s) { Cow::Owned(s.to_uppercase()) }
-    else { Cow::Borrowed(s) }
-}
-```
-
 - Each `clone()` is justified; a clone that exists to satisfy the borrow checker usually signals a design problem
 - `Arc<Mutex<T>>` is minimal; prefer message passing when one task can own the state
 - Domain concepts are newtypes, not raw `String`, `u64`, or `Uuid`

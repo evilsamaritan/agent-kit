@@ -1,29 +1,28 @@
 # Docker Compose v2 Patterns
 
-Advanced Compose patterns for networking, volumes, profiles, secrets, and production configurations. Image tags are examples: use the current supported release and pin production images.
+Compose patterns that carry a gotcha. Image tags are placeholders: use the current supported release and pin production images (tag and digest, per the Hard Rules in [SKILL.md](../SKILL.md#hard-rules)).
 
 ## Contents
 
-- [Service Dependencies & Health](#service-dependencies--health) — Ordered startup, conditions
-- [Profiles](#profiles) — Selective service activation
-- [Networking](#networking) — Custom networks, DNS, service discovery
-- [Volumes](#volumes) — Named volumes, bind mounts, backup
-- [Secrets](#secrets) — File-based secrets, reading in app
-- [Environment Variables](#environment-variables) — .env files, interpolation
-- [Multi-File Compose](#multi-file-compose) — Override pattern, production config
-- [Development Patterns](#development-patterns) — Compose Watch, init container
+- [Ordered Startup](#ordered-startup)
+- [Profiles](#profiles)
+- [Networking](#networking)
+- [Volumes](#volumes)
+- [Secrets](#secrets)
+- [Multi-File Compose](#multi-file-compose)
+- [Compose Watch](#compose-watch)
 - [Production Checklist](#production-checklist)
 
 ---
 
-## Service Dependencies & Health
+## Ordered Startup
 
-### Ordered Startup with Health Checks
+`depends_on` defaults to `service_started`, which does not wait for readiness. Use `service_healthy` for databases and caches, and `service_completed_successfully` for a one-shot job such as migrations. Run migrations as their own service, not in the app's startup, so they execute once.
 
 ```yaml
 services:
   db:
-    image: postgres:17
+    image: postgres:<version>
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -31,323 +30,94 @@ services:
       retries: 5
       start_period: 10s
     environment:
-      POSTGRES_DB: app
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
-    secrets:
-      - db_password
-
-  redis:
-    image: redis:7-alpine
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
+    secrets: [db_password]
 
   migrations:
     build: .
     command: ["npm", "run", "migrate"]
     depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"  # Run once, exit
+      db: { condition: service_healthy }
+    restart: "no"
 
   api:
     build: .
     depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      migrations:
-        condition: service_completed_successfully
-    ports:
-      - "3000:3000"
+      db: { condition: service_healthy }
+      migrations: { condition: service_completed_successfully }
 ```
-
-### Dependency Conditions
-
-| Condition | Use Case |
-|-----------|----------|
-| `service_started` | Default, fire-and-forget |
-| `service_healthy` | Wait for health check to pass |
-| `service_completed_successfully` | Wait for exit code 0 (migrations, setup) |
 
 ---
 
 ## Profiles
 
-### Selective Service Activation
+A service with `profiles` starts only when the profile is enabled (`docker compose --profile dev up`); services without one always start. Use profiles for dev tools, monitoring, and one-off jobs such as backups.
 
 ```yaml
 services:
-  api:
-    build: .
-    # No profile — always starts
-
-  db:
-    image: postgres:17
-    # No profile — always starts
-
-  redis:
-    image: redis:7-alpine
-    # No profile — always starts
-
-  # Development-only services
-  mailhog:
-    image: mailhog/mailhog
-    profiles: ["dev"]
-    ports:
-      - "8025:8025"
-
   adminer:
-    image: adminer
+    image: adminer:<version>
     profiles: ["dev"]
-    ports:
-      - "8080:8080"
-
-  # Monitoring stack
-  prometheus:
-    image: prom/prometheus
-    profiles: ["monitoring"]
-    volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
-
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:<version>
     profiles: ["monitoring"]
-    ports:
-      - "3001:3000"
-```
-
-```bash
-# Start core services only
-docker compose up
-
-# Start with dev tools
-docker compose --profile dev up
-
-# Start with monitoring
-docker compose --profile monitoring up
-
-# Start everything
-docker compose --profile dev --profile monitoring up
 ```
 
 ---
 
 ## Networking
 
-### Custom Networks
+Services resolve each other by service name on a shared network. Put the database only on a backend network and mark it `internal: true` to cut external access; the proxy and API join the frontend network.
 
 ```yaml
 services:
-  api:
-    networks:
-      - frontend
-      - backend
-
-  db:
-    networks:
-      - backend  # Not accessible from frontend network
-
-  nginx:
-    networks:
-      - frontend
-
+  api: { networks: [frontend, backend] }
+  db:  { networks: [backend] }
 networks:
-  frontend:
-    driver: bridge
+  frontend: {}
   backend:
-    driver: bridge
-    internal: true  # No external access
-```
-
-### DNS & Service Discovery
-
-Services resolve each other by service name within the same network:
-
-```yaml
-services:
-  api:
-    environment:
-      DATABASE_URL: postgres://user:pass@db:5432/app     # "db" resolves
-      REDIS_URL: redis://redis:6379                       # "redis" resolves
-      CACHE_URL: http://cache:11211                       # "cache" resolves
+    internal: true   # no route to the outside
 ```
 
 ---
 
 ## Volumes
 
-### Named Volumes vs Bind Mounts
+Named volumes hold persistent data (`pgdata:/var/lib/postgresql/data`). Bind mounts (`./src:/app/src`) are for development only. An anonymous volume on `/app/node_modules` keeps the bind mount from shadowing the container's installed dependencies.
 
-```yaml
-services:
-  db:
-    volumes:
-      # Named volume — managed by Docker, persistent, performant
-      - pgdata:/var/lib/postgresql/data
-
-  api:
-    volumes:
-      # Bind mount — local directory synced to container (dev only)
-      - ./src:/app/src
-      # Anonymous volume — prevents container write from overwriting
-      - /app/node_modules
-
-volumes:
-  pgdata:
-    driver: local
-```
-
-### Volume Backup Pattern
-
-```yaml
-services:
-  backup:
-    image: alpine
-    profiles: ["backup"]
-    volumes:
-      - pgdata:/data:ro
-      - ./backups:/backups
-    command: >
-      sh -c "tar czf /backups/pgdata-$(date +%Y%m%d-%H%M%S).tar.gz -C /data ."
-```
+Back up a named volume with a profile-gated service that mounts it read-only (`pgdata:/data:ro`) and writes a `tar` to a bind-mounted `./backups`.
 
 ---
 
 ## Secrets
 
-### File-Based Secrets
+Mount secrets from files and pass the path through a `*_FILE` variable; do not put credentials in `environment` or in connection URLs.
 
 ```yaml
 services:
   api:
     environment:
-      # Reference secret file path
       DB_PASSWORD_FILE: /run/secrets/db_password
-      JWT_SECRET_FILE: /run/secrets/jwt_secret
-    secrets:
-      - db_password
-      - jwt_secret
+    secrets: [db_password]
 
 secrets:
   db_password:
-    file: ./secrets/db_password.txt
-  jwt_secret:
-    file: ./secrets/jwt_secret.txt
+    file: ./secrets/db_password.txt   # gitignored
 ```
 
-### Reading Secrets in Application
-
-```bash
-# Shell script pattern
-DB_PASSWORD=$(cat /run/secrets/db_password)
-```
-
-```javascript
-// Node.js pattern
-import { readFileSync } from 'fs'
-const password = process.env.DB_PASSWORD_FILE
-  ? readFileSync(process.env.DB_PASSWORD_FILE, 'utf8').trim()
-  : process.env.DB_PASSWORD
-```
-
----
-
-## Environment Variables
-
-### Multiple .env Files
-
-```yaml
-services:
-  api:
-    env_file:
-      - .env                # Base config
-      - .env.local          # Local overrides (gitignored)
-    environment:
-      # Explicit overrides take precedence
-      NODE_ENV: production
-```
-
-### Variable Interpolation
-
-```yaml
-# .env
-POSTGRES_VERSION=17
-APP_PORT=3000
-
-# docker-compose.yml
-services:
-  db:
-    image: postgres:${POSTGRES_VERSION}
-  api:
-    ports:
-      - "${APP_PORT}:3000"
-```
+The app reads the file when `DB_PASSWORD_FILE` is set and falls back to `DB_PASSWORD` otherwise. Build the connection string in the app from the file's content.
 
 ---
 
 ## Multi-File Compose
 
-### Override Pattern
+`docker-compose.yml` is the base and `docker-compose.override.yml` is loaded automatically for development (build target with dev tools, source bind mount, debug port). Production is explicit: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up`, with a registry image (`image: registry.example.com/api:${TAG}`), `restart: unless-stopped`, resource limits, and `logging` with `max-size` and `max-file`.
 
-```bash
-# Base + override (auto-merged)
-# docker-compose.yml         ← base
-# docker-compose.override.yml ← dev overrides (auto-loaded)
-
-docker compose up  # loads both automatically
-
-# Production: explicit file
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up
-```
-
-```yaml
-# docker-compose.yml (base)
-services:
-  api:
-    build: .
-    environment:
-      NODE_ENV: production
-
-# docker-compose.override.yml (dev — auto-loaded)
-services:
-  api:
-    build:
-      target: builder  # Use build stage with dev tools
-    volumes:
-      - ./src:/app/src  # Hot reload
-    environment:
-      NODE_ENV: development
-      DEBUG: "app:*"
-    ports:
-      - "9229:9229"  # Debug port
-
-# docker-compose.prod.yml (explicit)
-services:
-  api:
-    image: registry.example.com/api:${TAG}
-    deploy:
-      replicas: 3
-      resources:
-        limits:
-          cpus: "1"
-          memory: 512M
-    restart: unless-stopped
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-```
+Compose interpolates `${VAR}` from the shell and from `.env`; use it for image versions and ports, never for secrets. When an `env_file` and `environment` set the same key, `environment` wins.
 
 ---
 
-## Development Patterns
-
-### Hot Reload with Watch (Compose Watch)
+## Compose Watch
 
 ```yaml
 services:
@@ -355,47 +125,20 @@ services:
     build: .
     develop:
       watch:
-        # Sync source files — triggers hot reload
-        - action: sync
+        - action: sync            # copy changed source into the container
           path: ./src
           target: /app/src
-        # Rebuild on dependency changes
-        - action: rebuild
+        - action: rebuild         # rebuild the image on dependency changes
           path: package.json
-        # Sync + restart on config changes
-        - action: sync+restart
+        - action: sync+restart    # copy, then restart the container
           path: ./config
           target: /app/config
 ```
 
-```bash
-docker compose watch  # Starts with file watching
-docker compose up --watch  # Combined: launch + watch
-```
-
-`initial_sync: true` on a watch rule syncs all matching files immediately on startup before monitoring for changes.
-
-### Init Container Pattern
-
-```yaml
-services:
-  init:
-    build: .
-    command: ["sh", "-c", "npm run migrate && npm run seed"]
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"
-
-  api:
-    build: .
-    depends_on:
-      init:
-        condition: service_completed_successfully
-```
+Start with `docker compose watch`, or `docker compose up --watch`. `initial_sync: true` on a rule syncs all matching files once at startup.
 
 ---
 
 ## Production Checklist
 
-A production Compose file should combine the patterns above: `deploy.resources` (limits + reservations), `restart: unless-stopped`, `healthcheck` on every service, `depends_on` with `service_healthy`, `secrets` for credentials, `logging` with `max-size`/`max-file`, and named volumes for persistent data.
+A production Compose file combines the patterns above: `deploy.resources` (limits and reservations), `restart: unless-stopped`, a `healthcheck` on every service, `depends_on` with `service_healthy`, `secrets` for credentials, `logging` with `max-size` and `max-file`, and named volumes for persistent data.

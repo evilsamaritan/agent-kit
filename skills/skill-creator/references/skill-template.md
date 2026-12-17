@@ -41,7 +41,7 @@ command --flags
 
 ## Workflow
 
-<!-- Include if skill has step-by-step procedures -->
+<!-- Include only where the order of steps is fragile; judgment work states outcome, constraints, and checks instead -->
 <!-- If multiple independent procedures → each in workflows/, SKILL.md routes -->
 
 ### Step 1: Gather Requirements
@@ -68,9 +68,7 @@ Ask only when the choice materially changes the result and cannot be inferred fr
 validation-command
 ` ``
 
-Check:
-- [ ] Artifact exists at expected path
-- [ ] Build/install succeeds
+Name the check that can fail and what a failure means.
 
 ## Decision Tree
 

@@ -63,52 +63,9 @@ fn arb_json() -> impl Strategy<Value = serde_json::Value> {
 }
 ```
 
-### Model-based testing (state machine testing)
+### Model-based testing
 
-Test a complex system against a simple reference model:
-
-```rust
-use proptest::prelude::*;
-use proptest_state_machine::{ReferenceStateMachine, StateMachineTest};
-
-// Simple reference model (HashMap)
-#[derive(Default, Clone, Debug)]
-struct RefModel {
-    data: HashMap<String, String>,
-}
-
-// Transitions
-#[derive(Debug, Clone)]
-enum Op {
-    Insert(String, String),
-    Remove(String),
-    Get(String),
-}
-
-impl ReferenceStateMachine for RefModel {
-    type State = Self;
-    type Transition = Op;
-
-    fn init_state() -> BoxedStrategy<Self::State> { Just(Self::default()).boxed() }
-    
-    fn transitions(_: &Self::State) -> BoxedStrategy<Self::Transition> {
-        prop_oneof![
-            ("[a-z]{1,5}", "[a-z]{1,10}").prop_map(|(k,v)| Op::Insert(k, v)),
-            "[a-z]{1,5}".prop_map(Op::Remove),
-            "[a-z]{1,5}".prop_map(Op::Get),
-        ].boxed()
-    }
-
-    fn apply(mut state: Self::State, op: &Self::Transition) -> Self::State {
-        match op {
-            Op::Insert(k, v) => { state.data.insert(k.clone(), v.clone()); }
-            Op::Remove(k) => { state.data.remove(k); }
-            Op::Get(_) => {}
-        }
-        state
-    }
-}
-```
+For a stateful system, compare it against a simple reference model with `proptest-state-machine`: implement `ReferenceStateMachine` for the model (state, transitions, `apply`) and `StateMachineTest` for the system under test, which applies each generated transition and checks it against the model. Both halves are needed; see the crate's documentation for the full shape.
 
 ---
 
@@ -224,11 +181,7 @@ async fn registration_sends_confirmation_email() {
 }
 ```
 
-Advantages over mock frameworks:
-- Compile-time type checking
-- Can hold state across calls
-- Inspectable after the fact
-- No macro magic or complex setup
+Fakes-versus-mocks doctrine is in `testing`; the Rust specifics are that a fake implements the same trait and that `Clone` shares the `Arc`, so the test keeps a handle.
 
 ---
 

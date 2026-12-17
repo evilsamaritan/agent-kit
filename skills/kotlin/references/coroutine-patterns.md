@@ -13,7 +13,7 @@
 
 ## Structured Concurrency
 
-Every coroutine belongs to a `CoroutineScope` that owns it (`development` rule 5): the scope's end cancels its children, and a failing child fails the parent unless a `SupervisorJob` is in between.
+Every coroutine belongs to a `CoroutineScope` that owns it (`development`: [async work has an owner](../../development/SKILL.md#core-rules)): the scope's end cancels its children, and a failing child fails the parent unless a `SupervisorJob` is in between.
 
 ```kotlin
 // Scope tied to lifecycle — e.g., ViewModel, Service
@@ -87,9 +87,9 @@ suspend fun <T> retryWithBackoff(
         try {
             return block()
         } catch (e: Exception) {
-            if (e is CancellationException) throw e  // NEVER swallow cancellation
+            if (e is CancellationException) throw e
             if (!retryOn(e)) throw e
-            val bound = minOf(maxDelay, baseDelay shl it)  // full jitter: random(0, min(cap, base * 2^attempt))
+            val bound = minOf(maxDelay, baseDelay shl it)
             val wait = Random.nextLong(bound + 1)
             logger.warn("Attempt ${it + 1} failed, retrying in ${wait}ms", e)
             delay(wait)
@@ -109,13 +109,11 @@ suspend fun <T> attempt(block: suspend () -> T): Outcome<T> =
     try {
         Outcome.Success(block())
     } catch (e: CancellationException) {
-        throw e  // Always rethrow
+        throw e
     } catch (e: Throwable) {
         Outcome.Failure(e)
     }
 ```
-
-**Critical rule:** Never catch `CancellationException` without rethrowing. It breaks structured concurrency.
 
 ---
 
@@ -245,6 +243,7 @@ fun `test with delay`() = runTest {
     advanceTimeBy(999)
     assertEquals("", result)
     advanceTimeBy(1)
+    runCurrent()  // advanceTimeBy stops before tasks due exactly at the new time; runCurrent() runs them
     assertEquals("done", result)
 }
 

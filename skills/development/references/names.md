@@ -23,6 +23,8 @@ A name is how a reader finds a concept and tells what a thing is without opening
 
 The name says what the thing is about: `invoice`, `retryPolicy`, `inventory`. Words that say where code sits or how generic it is — `Manager`, `Helper`, `Utils`, `Common`, `Data`, `Info`, `Item`, `Handler` on its own — say nothing about the concept. Find the concept each piece serves and name it after that; when the pieces serve different concepts, they are different units. The same words as file or folder names are buckets ([organization.md](organization.md#shared-code)).
 
+An operation is named for what it answers or changes, not for its steps: `monthlyRevenue`, not `loopAndSum`; `isEligibleForRefund`, not `checkConditions`. A step name goes stale when the implementation changes and tells the caller nothing about the result.
+
 ## Role among siblings
 
 When one concept has several representations, each name says its role: the model (`Invoice`), the stored row (`InvoiceRecord`), the wire shape (`InvoiceDto`), the view model (`InvoiceView`), the file document (`InvoiceFile`). The domain model stays bare; the other roles carry one suffix each, the same suffix for the same role across the code base. A format or protocol version goes on the boundary representation (`InvoiceFileV2`), never on the model.

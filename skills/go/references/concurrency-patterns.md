@@ -1,6 +1,14 @@
 # Go Concurrency Patterns
 
-Goroutine lifecycle, channel patterns, and structured concurrency. The ownership rule (async work has an owner that cancels it and releases what it holds on every path) is `development` rule 5; this file shows the Go idioms. Examples capture loop variables per iteration, which needs `go 1.22` or later in `go.mod`; features by version are in [go-versions.md](go-versions.md).
+Goroutine lifecycle, channel patterns, and structured concurrency. The ownership rule (async work has an owner that cancels it and releases what it holds on every path) is `development`: [async work has an owner](../../development/SKILL.md#core-rules); this file shows the Go idioms. Examples capture loop variables per iteration, which needs `go 1.22` or later in `go.mod`; features by version are in [go-versions.md](go-versions.md).
+
+## Contents
+
+- [Goroutine Lifecycle Management](#goroutine-lifecycle-management)
+- [Channel Patterns](#channel-patterns)
+- [errgroup Patterns](#errgroup-patterns)
+- [sync Primitives](#sync-primitives)
+- [Testing Concurrency](#testing-concurrency)
 
 ---
 
@@ -101,33 +109,6 @@ func stage(ctx context.Context, in <-chan int) <-chan int {
     return out
 }
 // Usage: result := stage3(ctx, stage2(ctx, stage1(ctx, input)))
-```
-
-### Or-Done Channel
-
-Select on a done channel alongside any other channel operation to enable cancellation.
-
-```go
-func orDone(ctx context.Context, c <-chan int) <-chan int {
-    out := make(chan int)
-    go func() {
-        defer close(out)
-        for {
-            select {
-            case <-ctx.Done():
-                return
-            case v, ok := <-c:
-                if !ok { return }
-                select {
-                case out <- v:
-                case <-ctx.Done():
-                    return
-                }
-            }
-        }
-    }()
-    return out
-}
 ```
 
 ---

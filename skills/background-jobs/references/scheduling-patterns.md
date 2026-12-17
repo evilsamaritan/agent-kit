@@ -91,7 +91,7 @@ Sidekiq::Cron::Job.load_from_hash(
 ```python
 @app.task
 def daily_report():
-    token = acquire_lock(redis_client, "lock:daily-report", ttl=3600)
+    token = acquire_lock(redis_client, "lock:daily-report", ttl_ms=3_600_000)
     if token is None:
         return "skipped: already running"
     try:

@@ -1,6 +1,6 @@
 # Packaging and Tooling
 
-Use this reference when setting up or changing a Python project's environment, dependencies, build, lint, format, or type checking. Tool versions and defaults change often; the facts below were checked in October 2026. Confirm against the version the project pins before relying on a default.
+Use this reference when setting up or changing a Python project's environment, dependencies, build, lint, format, or type checking. Tool versions and defaults change often; the facts below were checked in October 2026 and are volatile (unverified since). Confirm against the version the project pins before relying on a default.
 
 ## Contents
 

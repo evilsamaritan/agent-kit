@@ -14,7 +14,7 @@ API changes between releases. Zig has no stability guarantee before 1.0: read `z
 
 - `zig version` is the installed toolchain; `minimum_zig_version` in `build.zig.zon` is what the project declares. They can differ: code must compile on the declared minimum.
 - Dependencies pin their own minimum. A package that last released two Zig versions ago probably does not compile.
-- As of 2026-10-06 the latest stable release is 0.17.0 (2026-10-01); 0.16.0 shipped 2026-04-13 and 0.15.x in 2025. Re-check ziglang.org/download for newer.
+- Volatile facts (checked 2026-10-06; verify at ziglang.org/download): 0.17.0 was the latest stable release (2026-10-01); 0.16.0 shipped 2026-04-13 and 0.15.x in 2025.
 
 ## Changes by release
 

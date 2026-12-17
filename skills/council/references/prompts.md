@@ -1,5 +1,12 @@
 # Council Prompt Templates
 
+## Contents
+
+- [Advisor prompt](#advisor-prompt)
+- [Reviewer prompt](#reviewer-prompt)
+- [Chair prompt](#chair-prompt)
+- [Failure modes to watch](#failure-modes-to-watch)
+
 Three templates, one per council stage. Each is filled and passed verbatim as the task of one delegated run ([run.md](../workflows/run.md)).
 
 Placeholder convention: `{{double-brace}}` markers are replaced before each run.
@@ -27,7 +34,7 @@ Don't try to be balanced. Lean fully into your assigned angle — the other
 advisors will cover the angles you're not covering.
 
 Hard constraints:
-- 150-300 words. No preamble. Go straight into analysis.
+- Answer in a few short paragraphs. No preamble; go straight into analysis.
 - Be concrete. Reference specifics from the framed question.
 - If you see a fatal flaw, name it. If you see massive upside, name it.
 - Do not summarize or recap the question — the chair has it.
@@ -40,12 +47,6 @@ Hard constraints:
 | `{{advisor_name}}` | One of: The Contrarian, The First Principles Thinker, The Expansionist, The Outsider, The Executor |
 | `{{advisor_description}}` | Full thinking-style description from `advisors.md` for that advisor |
 | `{{framed_question}}` | The neutral, context-enriched framing produced in step 1 |
-
-**Why this prompt works:**
-- Lead with role + thinking style → the advisor anchors before reading the question
-- Explicit "don't hedge" → counters the model's default toward balanced answers
-- Hard word range → keeps responses scannable and forces specificity
-- No preamble rule → maximizes signal density
 
 ---
 
@@ -87,7 +88,7 @@ Answer these three questions. Be specific. Reference responses by letter.
 3. What did ALL five responses miss that the council should consider?
 
 Hard constraints:
-- Under 200 words total across all three answers.
+- Keep the three answers short.
 - Be direct. No diplomatic hedging.
 - Question 3 is the most valuable — if every response misses the same thing,
   that's the signal the council most needs to surface.
@@ -99,9 +100,6 @@ Hard constraints:
 |-------------|--------|
 | `{{framed_question}}` | Same framed question as step 2 |
 | `{{response_a}}` ... `{{response_e}}` | Advisor responses shuffled into A-E positions |
-
-**Why anonymization matters:**
-Reviewers know they're rating peers. If they can see "The Contrarian said X", they'll defer to thinking styles they trust — Outsider gets dismissed, Executor gets over-weighted, etc. Anonymizing forces evaluation on argument quality alone.
 
 Keep the `{A → advisor}` mapping for the transcript. It's revealed at the end so the user can trace lineage.
 
@@ -166,7 +164,7 @@ strongest — say so explicitly.]
 
 Hard constraints:
 - The verdict is the artifact. Be decisive.
-- 400-700 words total.
+- Keep it to what the reader needs to act on; no preamble.
 - Do not invent claims not present in the advisor responses or peer reviews.
 - If you side with a minority advisor, name them and explain why their
   argument survived scrutiny when others didn't.

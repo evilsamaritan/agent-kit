@@ -1,22 +1,21 @@
 ---
 name: feature-sliced-design
 description: "Organize frontend code with Feature-Sliced Design. Use for FSD layers, slices, imports, structure reviews, and migration."
-user-invocable: true
 ---
 
 # Feature-Sliced Design
 
 Framework-agnostic architecture methodology for frontend projects. Works with React, Vue, Svelte, Angular, Solid, or any component-based framework. Layer isolation enforced by import rules.
 
-## The Five Hard Rules
+## The Core Rules
 
-1. **Import only downward** -- a layer may only import from layers below it. No upward imports. Ever.
-2. **No cross-slice imports** -- slices within the same layer are isolated. `features/auth` cannot import from `features/cart`. Exception: entities may use `@x` cross-import notation (see below).
-3. **No importing slice internals** -- consumers import from the slice's public entry point, not from internal paths (`slice/model/store.ts`). The entry point is typically an `index` file (the barrel rule is in `frontend`: fine at a slice boundary, harmful nested everywhere); some projects omit barrel exports due to bundler issues -- in that case, enforcement shifts to linting rules or bundler aliases.
-4. **Canonical segments only** -- use standard segment names: `ui/`, `model/`, `api/`, `lib/`, `config/`. Non-canonical names are a SUGGESTION.
-5. **Public API is the contract** -- every slice exposes a public API (barrel file or linter-enforced boundary). Internal restructuring must not break consumers.
+1. **Import only downward** (BLOCKING) -- a layer may only import from layers below it. No upward imports.
+2. **No cross-slice imports** (BLOCKING) -- slices within the same layer are isolated. `features/auth` cannot import from `features/cart`. Exception: entities may use `@x` cross-import notation (see below).
+3. **No importing slice internals** (CONCERN) -- consumers import from the slice's public entry point, not from internal paths (`slice/model/store.ts`). The entry point is typically an `index` file (the barrel rule is in `frontend`: fine at a slice boundary, harmful nested everywhere); some projects omit barrel exports due to bundler issues -- in that case, enforcement shifts to linting rules or bundler aliases.
+4. **Canonical segments only** (SUGGESTION) -- use standard segment names: `ui/`, `model/`, `api/`, `lib/`, `config/`.
+5. **Public API is the contract** (CONCERN) -- every slice exposes a public API (barrel file or linter-enforced boundary). Internal restructuring must not break consumers.
 
-Severity levels used by reviews: **BLOCKING** (upward or cross-slice import), **CONCERN** (bypassed public API, domain logic in `shared/`), **SUGGESTION** (non-canonical segment, unclear placement). Full definitions in `workflows/review.md`.
+Severity model (BLOCKING, CONCERN, SUGGESTION): `workflows/review.md`. Domain logic in `shared/` is a CONCERN.
 
 **Start in the page, extract on second use.** Code used by one page stays in that page. Move it to `widgets/`, `features/`, `entities/`, or `shared/` only when a second slice needs the same knowledge. `entities/` and `features/` are optional layers: a small project may need only `app`, `pages`, and `shared`.
 
@@ -51,7 +50,7 @@ Where does this code go?
 |
 +-- Used by several pages and represents a business domain object (User, Order, Product)?
 |   +-- entities/<name>/
-|       +-- Type/interface, state, and the operations that keep its invariants -> entities/<name>/model/
+|       +-- Types, state, and domain operations -> entities/<name>/model/
 |       +-- API calls for this entity -> entities/<name>/api/
 |       +-- Domain UI (avatar, badge) -> entities/<name>/ui/
 |
@@ -118,7 +117,7 @@ entities/artist/model/types.ts
 | `entities/user` imports `features/auth` | Upward import -- entities can't know about features | Move auth logic up to `features/auth` |
 | Business logic in `shared/` | Shared must be domain-free | Move to `entities/` or `features/` |
 | `widgets/` in `features/` | Wrong layer -- features are actions, not UI blocks | Move to `widgets/` if standalone, `pages/` if route-specific |
-| Custom segment `helpers/` | Non-canonical name -- reduces discoverability (SUGGESTION) | Rename to `lib/` |
+| Custom segment `helpers/` | Non-canonical name -- reduces discoverability | Rename to `lib/` |
 | Direct entity-to-entity import | Implicit coupling between domain objects | Use `@x` notation for explicit cross-imports |
 
 ---

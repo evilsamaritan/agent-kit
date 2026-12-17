@@ -1,7 +1,6 @@
 ---
 name: web
-description: "Use browser and HTTP platform behavior: fetch, cookies, CORS and CSP mechanics, browser storage, service workers, PWA and offline, Web Workers, Navigation API, View Transitions. For threat-driven security policy see security, cache policy see caching, SSE and WebSocket see realtime."
-user-invocable: true
+description: "Apply browser and HTTP platform behavior in application code. Use for fetch, cookies, CORS and CSP mechanics, browser storage, service workers, PWA and offline, Web Workers, Navigation API, View Transitions. For threat-driven security policy see security, cache policy see caching, SSE and WebSocket see realtime."
 ---
 
 # Web Platform
@@ -11,7 +10,7 @@ Browser and HTTP behavior that application code depends on. Browser support diff
 ## Hard rules
 
 - Never combine `Access-Control-Allow-Origin: *` with credentials. Browsers reject it; name the exact origin.
-- Never keep tokens or sensitive data in `localStorage`: no expiry, readable by any XSS. Use `HttpOnly` cookies.
+- Never keep tokens or sensitive data in `localStorage`: no expiry, readable by any XSS. Use `HttpOnly` cookies. When a cookie is not possible (cross-origin API, native webview), keep the access token in memory only, short-lived, and refresh it through an `HttpOnly` cookie (threat model: `security`, `auth`).
 - Never use synchronous XHR.
 - Tie every request to an owner that can cancel it (navigation, unmount, superseded request) and give it a deadline.
 - Version service worker caches and delete old versions on activate.
@@ -34,7 +33,7 @@ if (!res.ok) throw new HttpError(res.status, await res.text());
 const data = await res.json();
 ```
 
-- `AbortSignal.timeout(ms)` replaces a manual timer; `AbortSignal.any` combines it with the owner's signal (feature-detect `any` on older targets, or use an `AbortController` per owner).
+- Signal composition (`AbortSignal.timeout`, `AbortSignal.any`, feature detection): [async-patterns.md](../javascript/references/async-patterns.md#abortcontroller-and-abortsignal) in `javascript`.
 - Stream large bodies with `res.body.getReader()` plus `TextDecoder({ stream: true })`.
 - A wrapper around `fetch` (auth header, logging, error mapping) is fine. Retry only idempotent requests (or with an idempotency key) and keep one retry layer; policy is in `reliability`.
 
@@ -119,7 +118,7 @@ Support column is coarse; MDN's compatibility tables hold the per-browser detail
 | API | Purpose | Support |
 |-----|---------|---------|
 | View Transitions | Animated DOM state changes | Same-document: Baseline; cross-document and newer features vary |
-| Navigation API | Intercept and manage navigations | Baseline since January 2026 (newly available) |
+| Navigation API | Intercept and manage navigations | Baseline (newly available; older browsers lack it) |
 | Popover API | Non-modal top-layer UI (menus need their own ARIA pattern); `<dialog>` for modal | Baseline; `popover="hint"` is not (Chromium and Firefox only) |
 | Speculation Rules | Prefetch or prerender likely navigations | Chromium-led; progressive enhancement |
 | CloseWatcher | Unified close gestures for custom UI | Partial; not in Safari |
@@ -132,7 +131,7 @@ Detail and code: [browser-apis.md](references/browser-apis.md).
 
 - **Frontend:** fetch lifecycle, storage choice, workers, service worker update flow, navigation and transitions.
 - **Backend:** CORS and cookie attributes, `Vary` and conditional requests, CSP header generation (nonce per response).
-- **SEO overlap:** a service worker or client-only rendering can change what crawlers see (`seo`); Core Web Vitals work is in `performance`.
+- **SEO overlap:** a service worker or client-only rendering can change what crawlers see (`seo`); UI causes of slow rendering are in `frontend`; thresholds and measurement in `performance`.
 
 ## Anti-patterns
 
@@ -150,7 +149,7 @@ Detail and code: [browser-apis.md](references/browser-apis.md).
 - `realtime`: WebSocket, SSE, WebTransport
 - `networking`: DNS, CDN, TLS, load balancing
 - `seo`: crawlability effects
-- `performance`: Core Web Vitals measurement
+- `performance`: measurement and thresholds ([web-vitals.md](../performance/references/web-vitals.md)); `frontend`: UI causes and fixes of slow rendering
 
 ## References
 

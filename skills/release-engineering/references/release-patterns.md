@@ -13,6 +13,7 @@ Setup and workflows for versioning, publishing, feature flags, and monorepo rele
 - [Monorepo Release Workflow](#monorepo-release-workflow)
 - [Changelog Entries](#changelog-entries)
 - [Release Checklist Template](#release-checklist-template)
+- [Volatile facts](#volatile-facts)
 
 ---
 
@@ -20,13 +21,7 @@ Setup and workflows for versioning, publishing, feature flags, and monorepo rele
 
 npm semantics (other ecosystems differ: Cargo's default requirement behaves like `^`, Go uses minimum version selection, Python uses `~=` and `>=`):
 
-| Range | Matches |
-|-------|---------|
-| `1.2.3` | Only 1.2.3 |
-| `~1.2.3` | >=1.2.3, <1.3.0 |
-| `^1.2.3` | >=1.2.3, <2.0.0 |
-| `1.x` | >=1.0.0, <2.0.0 |
-| `>=1.2.0 <2.0.0` | Explicit range |
+Common npm ranges: `~1.2.3` allows patch updates, `^1.2.3` allows minor and patch updates below 2.0.0, `1.x` any 1.y.z.
 
 For `0.x.y`, `^0.2.3` means >=0.2.3, <0.3.0 because a MINOR bump may break.
 
@@ -99,7 +94,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-`changesets/action` v2 renamed its inputs (`version` to `version-script`, `publish` to `publish-script`, `commit` to `commit-message`, `title` to `pr-title`), takes the token through `github-token` (the `GITHUB_TOKEN` environment variable is ignored), and no longer reads `NPM_TOKEN` into `.npmrc`: authenticate through trusted publishing. v1 of the action is the line for Changesets CLI v2.
+Input names and token handling of `changesets/action` differ between its major versions: [Volatile facts](#volatile-facts).
 
 If a later job needs a token that can trigger other workflows, use a GitHub App token instead of a personal token.
 
@@ -120,7 +115,7 @@ Add PKCE support to the OAuth2 sign-in flow for public clients.
 
 Prefer trusted publishing to stored tokens. The registry is configured to trust a specific repository, workflow file, and optionally environment; the job proves its identity with OIDC and receives a short-lived credential.
 
-- **npm**: configure a trusted publisher for the package (repository and exact workflow filename including `.yml`, case-sensitive), grant `id-token: write`, use npm 11.5.1 or later on Node 22.14 or later, and keep a `repository.url` in `package.json` that matches the repository. Supported CI: GitHub Actions on GitHub-hosted runners, GitLab CI/CD on GitLab.com shared runners, and CircleCI cloud; self-hosted runners are not supported. Provenance attestations are generated automatically on GitHub Actions and GitLab CI/CD.
+- **npm**: configure a trusted publisher for the package (repository and exact workflow filename including `.yml`, case-sensitive), grant `id-token: write`, and keep a `repository.url` in `package.json` that matches the repository. Minimum npm and Node versions and the supported CI list: [Volatile facts](#volatile-facts).
 - **PyPI** and **crates.io**: both support trusted publishing from GitHub Actions (crates.io: `rust-lang/crates-io-auth-action` with `id-token: write`, after the first release is published manually); check each registry's documentation for other CI providers.
 - **Fallback when a registry has no trusted publishing**: a scoped token stored as an environment secret on a protected environment, rotated, never available to fork PRs.
 
@@ -132,24 +127,7 @@ Restrict who can edit the publishing workflow (branch protection, CODEOWNERS), s
 
 ### Commitlint
 
-```bash
-npm install -D @commitlint/cli @commitlint/config-conventional husky
-npx husky init
-echo "npx --no -- commitlint --edit \$1" > .husky/commit-msg
-```
-
-```js
-// commitlint.config.js
-export default {
-  extends: ['@commitlint/config-conventional'],
-  rules: {
-    'scope-enum': [2, 'always', ['auth', 'api', 'ui', 'db', 'deps', 'ci']],
-    'subject-max-length': [2, 'always', 72],
-  },
-};
-```
-
-Enforce on the PR title as well if you squash-merge: the squashed title becomes the commit the release tool reads.
+Enforce Conventional Commits with `@commitlint/cli` and `@commitlint/config-conventional` in a `commit-msg` hook (`npx --no -- commitlint --edit $1`), with a `scope-enum` rule listing the allowed scopes and a `subject-max-length` rule. Enforce on the PR title as well if you squash-merge: the squashed title becomes the commit the release tool reads.
 
 ### release-please
 
@@ -199,23 +177,7 @@ Pull requests and tags created with the default `GITHUB_TOKEN` do not trigger ot
 
 ### semantic-release
 
-```json
-// .releaserc.json
-{
-  "branches": ["main", { "name": "beta", "prerelease": true }],
-  "plugins": [
-    "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
-    "@semantic-release/changelog",
-    "@semantic-release/npm",
-    "@semantic-release/github",
-    ["@semantic-release/git", {
-      "assets": ["CHANGELOG.md", "package.json"],
-      "message": "chore(release): ${nextRelease.version}"
-    }]
-  ]
-}
-```
+Configure `branches` (add `{ "name": "beta", "prerelease": true }` for a prerelease channel) and `plugins` in `.releaserc.json`: `commit-analyzer`, `release-notes-generator`, `changelog`, `npm`, `github`, and `git` (with `assets` and a `chore(release): ${nextRelease.version}` message) last.
 
 ---
 
@@ -330,3 +292,12 @@ This skill produces the entries: derive them from change notes (changeset files 
 **Deploy:** staging and smoke tests, production through the chosen strategy, watch error rate and latency, verify key flows and integrations, rollback command ready.
 **Post-release:** tag and publish notes, notify stakeholders, monitor, schedule flag cleanup, close issues.
 ```
+
+---
+
+## Volatile facts
+
+Unverified: the source text carried no date. Check each registry's and action's current documentation.
+
+- `changesets/action` v2 renamed its inputs (`version` to `version-script`, `publish` to `publish-script`, `commit` to `commit-message`, `title` to `pr-title`), takes the token through `github-token` (the `GITHUB_TOKEN` environment variable is ignored), and no longer reads `NPM_TOKEN` into `.npmrc`: authenticate through trusted publishing. v1 of the action is the line for Changesets CLI v2.
+- npm trusted publishing needs npm 11.5.1 or later on Node 22.14 or later. Supported CI: GitHub Actions on GitHub-hosted runners, GitLab CI/CD on GitLab.com shared runners, and CircleCI cloud; self-hosted runners are not supported. Provenance attestations are generated automatically on GitHub Actions and GitLab CI/CD.

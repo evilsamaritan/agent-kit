@@ -1,7 +1,6 @@
 ---
 name: accessibility
-description: "Implement or audit accessibility (a11y): WCAG 2.2, ARIA, keyboard and focus behavior, screen readers, color contrast, alt text, accessible forms and error states. Use for web conformance and ARIA patterns; native iOS/Android basics are in a reference. Markup is in html, styling in css."
-user-invocable: true
+description: "Implement or audit accessibility (a11y): WCAG 2.2, ARIA, keyboard and focus behavior, screen readers, color contrast, alt text, error announcement, focus and ARIA for forms. Use for web conformance and ARIA patterns; native iOS/Android basics are in a reference. Markup is in html, styling in css."
 ---
 
 # Accessibility
@@ -75,7 +74,7 @@ Color is never the only indicator: add text, an icon, a pattern, or an underline
 
 Automated scanners (axe-core, Lighthouse) catch only a part of the issues (estimates vary by method), so manual passes are required: keyboard-only through each flow, screen reader (headings, landmarks, labels, dynamic updates), zoom to 200% and 400% (320 px, no horizontal scroll), text-spacing overrides, grayscale, reduced motion. Step list: [wcag-checklist.md](references/wcag-checklist.md#quick-testing-protocol).
 
-Scanner selection: axe-core is the default engine. Use it at the layer where the failure is cheapest to catch: a component-test integration (for example jest-axe or vitest-axe) for names, roles, and contrast of isolated components; the e2e runner's axe integration (for example @axe-core/playwright) for full pages and states (open dialog, error state, route change); a Lighthouse or axe CLI step in CI as a regression gate on key routes, failing on new violations rather than a total score. Scanners cannot judge alt text quality, focus order, or whether a live region says something useful. Test frameworks, runners, and CI wiring: `testing` and `ci-cd`.
+Scanner selection: axe-core is the default engine. Scanners cannot judge alt text quality, focus order, or whether a live region says something useful. Layer choice (component test, e2e, CI gate): `testing` and `ci-cd`.
 
 ## Anti-patterns
 

@@ -44,7 +44,7 @@ test('project instructions follow the profession body in every runtime and round
   const text = 'Run `cargo fmt --check` before reporting.\nNever edit tests/**.\nReport in Russian.'
   const agent = composeAgent(developer, { name: 'ox-implementer', skills: ['rust'], instructions: ['Run `cargo fmt --check` before reporting.', 'Never edit tests/**.', 'Report in Russian.'] })
   assert.equal(agent.instructions, text)
-  for (const id of ['claude', 'codex', 'kimi']) {
+  for (const id of ['claude', 'codex']) {
     const runtime = runtimeRegistry.get(id)
     const target = renderTarget(id, agent)
     const parsed = runtime.parse(target)
@@ -96,6 +96,26 @@ test('required skills stay first when a project replaces the skill list', () => 
   assert.deepEqual(composeAgent(developer, { skills: ['javascript', 'development'] }).skills, ['development', 'javascript'])
   assert.deepEqual(composeAgent(developer, { skills: [] }).skills, ['development'])
   assert.deepEqual(composeAgent(reviewer).skills, reviewer.front.skills)
+})
+
+test('a reviewer keeps development and review whatever else a project adds, and stays read-only', () => {
+  const defects = composeAgent(reviewer)
+  const withDesign = composeAgent(reviewer, { skills: ['refactoring'] })
+  assert.deepEqual(defects.skills, ['development', 'review'])
+  assert.deepEqual(withDesign.skills, ['development', 'review', 'refactoring'])
+  for (const agent of [defects, withDesign]) {
+    const target = renderTarget('claude', agent)
+    assert.match(target, new RegExp('agent-kit:' + agent.skills.at(-1) + '"'))
+    assert.doesNotMatch(toolsLine(target), /"(?:Edit|Write|Bash)"/)
+    assert.match(renderTarget('codex', agent), /sandbox_mode = "read-only"/)
+  }
+})
+
+test('library compositions: developer owns restructuring, tester carries development', () => {
+  assert.deepEqual(composeAgent(developer).skills, ['development', 'refactoring'])
+  assert.deepEqual(composeSkills(developer, { skills: ['rust'] }), ['development', 'rust'])
+  const tester = profiles.find((profile) => profile.name === 'tester')
+  assert.deepEqual(composeAgent(tester, { skills: ['testing'] }).skills, ['testing', 'development'])
 })
 
 test('profiles without required skills keep the project list exactly', () => {

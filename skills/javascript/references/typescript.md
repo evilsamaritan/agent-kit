@@ -298,12 +298,12 @@ What kind of project?
 
 `target` = the oldest runtime you ship to (the lowest Node or browser baseline), not the newest ES version. It decides which syntax is lowered; library APIs are not polyfilled by `target` but by `lib` and runtime support.
 
-### Always-on flags
+### Defaults for new code
 
 ```jsonc
 {
   "compilerOptions": {
-    "strict": true,                    // Non-negotiable
+    "strict": true,                    // Keep on; see the note below for the others
     "noUncheckedIndexedAccess": true,  // Arrays/records return T | undefined
     "exactOptionalPropertyTypes": true,// Distinguish undefined from missing
     "isolatedModules": true,           // Required for most bundlers/transpilers
@@ -312,6 +312,8 @@ What kind of project?
   }
 }
 ```
+
+`exactOptionalPropertyTypes` can conflict with third-party types; turn it off when a dependency's types do not support it. `skipLibCheck` hides errors in declaration files: it is a speed trade-off.
 
 ### What `strict: true` enables
 
@@ -338,7 +340,7 @@ Only rewrites relative imports (starts with `./` or `../`). Does not affect pack
 
 ## TypeScript 6 and 7
 
-Status as of 2026-10: TypeScript 6.0 (released 2026-03-23) is the last release on the JavaScript-based compiler and the bridge release. TypeScript 7.0 (released 2026-07-08) is the native (Go) compiler, still invoked as `tsc`, with much faster builds. Check the project's `typescript` version before using anything here.
+Status as of 2026-10 (unverified against release notes; re-check the TypeScript release notes before quoting a version or date): TypeScript 6.0 (released 2026-03-23) is the last release on the JavaScript-based compiler and the bridge release. TypeScript 7.0 (released 2026-07-08) is the native (Go) compiler, still invoked as `tsc`, with much faster builds. Check the project's `typescript` version before using anything here.
 
 Defaults in TypeScript 6 and 7 (older versions differ):
 

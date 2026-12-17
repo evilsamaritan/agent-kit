@@ -78,24 +78,7 @@ export default defineConfig({
 
 Pick either `ssr` or `lib` for a build, not both. Framework plugins (React, Vue, Svelte, Solid) come from the framework's own Vite plugin; use the one the framework documents.
 
-Vitest shares `vite.config.ts`. Use `jsdom` or `happy-dom` for logic and components without layout dependence, and browser mode when a test needs real layout, CSS, or browser APIs. Browser mode takes a provider function and an instance list (the form introduced in Vitest 4 and still documented for Vitest 5):
-
-```ts
-import { defineConfig } from 'vitest/config'
-import { playwright } from '@vitest/browser-playwright'
-
-export default defineConfig({
-  test: {
-    browser: {
-      enabled: true,
-      provider: playwright(),
-      instances: [{ browser: 'chromium' }],
-    },
-  },
-})
-```
-
-Test strategy is in `testing`.
+Vitest shares `vite.config.ts`. Test environments, browser mode and strategy are in `testing`.
 
 ## Build optimization
 

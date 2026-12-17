@@ -41,4 +41,4 @@ Verdict: matches | consumers must change (<count>)
 Evidence: <reasoned from code | executed in a scratch branch>
 ```
 
-A consumer on the actual list is a finding against core rule 1; a silent default is a finding against core rule 2. Recommend moving the knowledge to the member, or — when a requirement says the set does not grow — an exhaustive dispatch with the requirement cited.
+A consumer on the actual list is a finding against the core rule that variant knowledge lives with the variant; a silent default is a finding against the exhaustive-dispatch rule ([core rules](../SKILL.md#core-rules)). Recommend moving the knowledge to the member, or — when a requirement says the set does not grow — an exhaustive dispatch with the requirement cited.

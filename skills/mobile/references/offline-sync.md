@@ -1,6 +1,6 @@
 # Offline-First Sync
 
-Depth for SKILL.md rule 4 and the conflict-policy decision tree. Server-side contracts (change feeds, versioning) are designed with `api-design`; collaborative data types with `realtime`. The outbox pattern itself (transactional write plus relay) is in `architecture` ([integration-patterns.md](../../architecture/references/integration-patterns.md)); this reference covers the client side.
+Depth for the "Offline-first and sync" rule of SKILL.md and the conflict-policy decision tree. Server-side contracts (change feeds, versioning) are designed with `api-design`; collaborative data types with `realtime`. The outbox pattern itself (transactional write plus relay) is in `architecture` ([integration-patterns.md](../../architecture/references/integration-patterns.md)); this reference covers the client side.
 
 ## Contents
 
@@ -96,7 +96,7 @@ The pattern (claim first, then process; keys derived from intent, never from tim
 
 Retry policy (which errors, jitter, budgets, the idempotency precondition) is owned by `reliability`; the mobile mapping:
 
-Backoff with full jitter: `delay = random(0, min(cap, base × 2^attempt))`. Typical values: base of a few seconds, cap of 15–60 minutes, stop after a maximum attempt count or age (e.g., several days) and surface the failure.
+Use full-jitter backoff. Typical values: base of a few seconds, cap of 15–60 minutes, stop after a maximum attempt count or age (e.g., several days) and surface the failure.
 
 Platform job schedulers already apply backoff to retried jobs. Use one backoff loop — either the scheduler's or the engine's — not both nested.
 

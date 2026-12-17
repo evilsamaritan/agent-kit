@@ -1,7 +1,6 @@
 ---
 name: kotlin
-description: "Write or review Kotlin. Use for coroutines, Flow, sealed types, KMP, DSLs, data/value classes, and Gradle Kotlin DSL."
-user-invocable: true
+description: "Write or review Kotlin. Use for coroutines, Flow, sealed types, KMP, DSLs, data/value classes, and Gradle Kotlin DSL. App lifecycle and platform concerns of Android and iOS are in mobile."
 ---
 
 # Kotlin
@@ -9,10 +8,6 @@ user-invocable: true
 Idiomatic Kotlin: null safety, sealed types, coroutines and Flow, multiplatform, Gradle Kotlin DSL.
 
 **Determine the project's Kotlin version first** (the Kotlin plugin version in the version catalog or build files, and the Gradle and Android Gradle plugin versions beside it). Use language features only up to that version; version-dependent features are listed in [language-patterns.md](references/language-patterns.md#version-dependent-features).
-
-## Core Mental Model
-
-Kotlin favors **exhaustive type hierarchies** over stringly-typed logic, **structured concurrency** over fire-and-forget threads, and **delegation** over inheritance. Every pattern below follows from these principles.
 
 ## Hard rules
 
@@ -121,7 +116,7 @@ fun handle(request: Request) {
 }
 ```
 
-Context parameters are stable from Kotlin 2.4 (explicit context arguments and callable references are not part of that stabilization); earlier versions need the `-Xcontext-parameters` compiler option. They replace context receivers, an older experimental feature. A context parameter is named and referenced explicitly. Use them for ambient dependencies that pass through many call layers (a logger, a transaction, a clock), not as a substitute for constructor injection (`development`).
+Availability depends on the Kotlin version ([version-dependent features](references/language-patterns.md#version-dependent-features)). They replace context receivers, an older experimental feature. A context parameter is named and referenced explicitly. Use them for ambient dependencies that pass through many call layers (a logger, a transaction, a clock), not as a substitute for constructor injection (`development`).
 
 ---
 
@@ -145,7 +140,7 @@ Platform and UI-sharing status (Compose Multiplatform, Swift export) changes bet
 Which Kotlin plugin does the module apply?
 ├── JVM library or service → org.jetbrains.kotlin.jvm
 ├── Multiplatform → org.jetbrains.kotlin.multiplatform
-└── Android → Android Gradle plugin 9.0 and later have built-in Kotlin support and do not need the `org.jetbrains.kotlin.android` plugin; older AGP versions apply it; see `mobile`
+└── Android → the Android Gradle plugin version decides whether the Kotlin plugin is applied; see mobile (`references/android.md`)
 ```
 
 Use the version catalog as the single source of versions, and use the versions the project's catalog already declares.
@@ -178,16 +173,14 @@ Share build logic as convention plugins in an included build (`build-logic`), no
 
 ## Anti-Patterns
 
-1. **`GlobalScope.launch`** — leaks coroutines; always use a structured `CoroutineScope`
-2. **Catching `CancellationException`** — breaks structured concurrency; rethrow if caught
-3. **Mutable shared state in coroutines** — use `Mutex`, `StateFlow`, or `Channel` instead
-4. **Over-nesting scope functions** — `x.let { it.also { it.run { } } }` is unreadable; extract functions
-5. **Stringly-typed states** — model states as sealed types; compiler enforces exhaustive handling
-6. **`actor {}` coroutine builder** — annotated `@ObsoleteCoroutinesApi`; a `Channel` plus `launch` owns state without it
-7. **Context receivers** — replaced by context parameters; migrate with the IDE assisted support
-8. **`kotlinOptions {}` in Gradle** — replaced by `compilerOptions {}`
-9. **`runCatching` around suspending calls** — it catches `CancellationException`; catch specific exceptions or rethrow
-10. **`!!` for convenience** — hides a null that a contract should have excluded
+1. **Mutable shared state in coroutines** — use `Mutex`, `StateFlow`, or `Channel` instead
+2. **Over-nesting scope functions** — `x.let { it.also { it.run { } } }` is unreadable; extract functions
+3. **Stringly-typed states** — model states as sealed types; compiler enforces exhaustive handling
+4. **`actor {}` coroutine builder** — annotated `@ObsoleteCoroutinesApi`; a `Channel` plus `launch` owns state without it
+5. **Context receivers** — replaced by context parameters; migrate with the IDE assisted support
+6. **`kotlinOptions {}` in Gradle** — replaced by `compilerOptions {}`
+
+The nullability, cancellation, `runCatching` and `GlobalScope` mistakes are in Hard rules.
 
 ---
 
@@ -197,7 +190,7 @@ Share build logic as convention plugins in an included build (`build-logic`), no
 - **backend** — service wiring, middleware, lifecycle when building Kotlin backend services
 - **database** — Exposed/Ktorm ORM patterns, connection pooling
 - **testing** — test strategy; coroutine and Flow testing examples are in the coroutine reference
-- **mobile** — Android and iOS app lifecycle, Android Gradle plugin details
+- **mobile** — Android and iOS app lifecycle, Android Gradle plugin details ([android.md](../mobile/references/android.md#gradle-and-kotlin-plugin-setup))
 
 ## References
 

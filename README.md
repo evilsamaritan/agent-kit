@@ -1,6 +1,6 @@
 # Agent Kit
 
-Agent Kit is a reusable library of software-engineering skills, profession profiles, and helpers for Claude Code, Codex, and Kimi Code. It packages context and configuration; it does not replace any runtime's native agents, subagents, teammates, workflows, or thread controls.
+Agent Kit is a reusable library of software-engineering skills, profession profiles, and helpers for Claude Code and Codex. It packages context and configuration; it does not replace any runtime's native agents, subagents, teammates, workflows, or thread controls.
 
 ## Mental model
 
@@ -8,7 +8,6 @@ Agent Kit is a reusable library of software-engineering skills, profession profi
 Agent Kit library                  Project source                    Native runtime
 skills/                            .agent-kit/agents.json            .claude/agents/*.md
 profiles/                 +        selected profiles + skills  →     .codex/agents/*.toml
-                                                                     .kimi-code/agents/*.md
 ```
 
 - A **profile** is a reusable profession such as developer, tester, or reviewer.
@@ -16,14 +15,28 @@ profiles/                 +        selected profiles + skills  →     .codex/ag
 - A **project agent** is a profile configured with the exact skills needed by one project.
 - `agent-orchestrator` chooses the professions, instances, effort, and task split for a concrete task, then uses the host runtime's native delegation.
 
-The same project composition generates Claude and Codex agents, and Kimi Code agents when selected, so switching runtimes does not require copying prompts or rebuilding the team by hand.
+The same project composition generates Claude and Codex agents, so switching runtimes does not require copying prompts or rebuilding the team by hand.
+
+## From design to review
+
+Use [architecture](skills/architecture/SKILL.md) to settle an open contract, then
+[development](skills/development/SKILL.md) to implement it. The author checks readability and behavior on every
+change. A separate [refactoring](skills/refactoring/SKILL.md) pass is optional and comes before
+[review](skills/review/SKILL.md) of the final code. Each skill can also run independently.
+
+Each skill lists its modes in its own `SKILL.md`.
+
+A reviewer gets `development` and `review` by default. With an explicit project skill list, include `review`
+for defect review, `refactoring` for design assessment, or both for a combined assignment. A reviewer stays
+read-only. Use a developer with `refactoring` for edits. See the [pipeline](skills/agent-orchestrator/references/orchestration-patterns.md#pipeline)
+for handoffs.
 
 ## Repository layout
 
 ```text
 profiles/<name>/
 ├── PROFILE.md                    # portable profession behavior
-└── claude.yaml, codex.yaml, kimi.yaml   # optional runtime overlays
+└── claude.yaml, codex.yaml       # optional runtime overlays
 
 skills/<name>/                    # shared knowledge and meta skills
 skills/agent-creator/             # project materialization + profile maintenance
@@ -32,8 +45,8 @@ skills/agent-orchestrator/        # native task-time composition
 .claude-plugin/plugin.json        # Claude Code plugin manifest
 .claude-plugin/marketplace.json   # shared repository marketplace catalog
 .codex-plugin/plugin.json         # Codex plugin manifest
-.kimi-plugin/plugin.json          # Kimi Code plugin manifest
 scripts/profile-runtimes/         # one format module per runtime
+scripts/tests/                    # node --test suites: settings resolution, runtime formats
 scripts/generate-profiles.mjs     # profile canon → catalog and references
 ```
 
@@ -57,20 +70,11 @@ codex plugin add agent-kit@agent-kit
 
 Start a new Codex task after installation so the plugin skills enter the session.
 
-### Kimi Code
-
-```text
-/plugins install https://github.com/evilsamaritan/agent-kit
-/reload
-```
-
-Kimi runs a managed copy of the plugin; reinstall or reload after updating. Project agents for Kimi are opt-in: add `"kimi"` to an agent's `runtimes`. Kimi custom agents have no model or effort field, so those intents are not applied there.
-
 Installing the plugin exposes skills and profile recipes. It does not register profession agents. Project agents are optional: the main session can use skills directly.
 
 ## Upgrading from 3.x
 
-4.0 removes the bundled Claude agents, replaces the `frontend`/`backend` profiles with `developer`, removes the `visualization` / `playground` skill, and stops pinning models in profiles. In the 4.0 release candidates the `security` profile became the `reviewer` profile with the `security` skill, and the Claude-only `hook-creator` and `update-config` skills were removed. Follow the upgrade notes in [CHANGELOG.md](CHANGELOG.md#upgrading-to-40), or ask `agent-creator` to migrate the project: it rewrites `.agent-kit/agents.json` for the new profiles and skills, and `materialize-agents.mjs --dry-run` shows what each agent gains or loses.
+See [Upgrading to 4.0](CHANGELOG.md#upgrading-to-40). Ask `agent-creator` to migrate the project; `materialize-agents.mjs --dry-run` shows what each agent gains or loses.
 
 ## Configure agents for a project
 
@@ -123,7 +127,7 @@ node <agent-kit>/skills/agent-creator/scripts/materialize-agents.mjs --project-r
 
 The diff names changed profile behavior, settings, skills, and skill sources. `--check` (or `--check --agent NAME`) passes only when regeneration would write nothing and reports a stale agent with its cause.
 
-Generated targets name library skills by host identifier (`agent-kit:<skill>`, or the bare name in Kimi) and project skills by name or project-relative path, so they work wherever Agent Kit is installed; a kit upgrade changes them only when an agent's content changes. Each collaborator needs Agent Kit installed in the host they use.
+Generated targets name library skills by host identifier (`agent-kit:<skill>`) and project skills by name or project-relative path, so they work wherever Agent Kit is installed; a kit upgrade changes them only when an agent's content changes. Each collaborator needs Agent Kit installed in the host they use.
 
 ## Run a task team
 
@@ -133,11 +137,11 @@ Ask `agent-orchestrator` for the outcome rather than spelling out runtime mechan
 Implement OAuth login. Choose the team, split the work, and use the native workflow for this runtime.
 ```
 
-The orchestrator discovers the project's materialized agents, chooses the minimum useful composition, assigns non-overlapping work, and delegates through Claude Code, Codex, or Kimi Code directly. If a client cannot apply named custom-agent config, it passes the same profile and skill composition to a generic native subagent as a capability-gated fallback. It does not create a proprietary `team.json` or agent runtime.
+The orchestrator discovers the project's materialized agents, chooses the minimum useful composition, assigns non-overlapping work, and delegates through Claude Code or Codex directly. If a client cannot apply named custom-agent config, it passes the same profile and skill composition to a generic native subagent as a capability-gated fallback. It does not create a proprietary `team.json` or agent runtime.
 
 ## Create and share skills
 
-Use `skill-creator` or ask “create a skill for X”. Skills live once under `skills/<name>/` and are exposed by all three plugin manifests.
+Use `skill-creator` or ask “create a skill for X”. Skills live once under `skills/<name>/` and are exposed by both plugin manifests.
 
 Individual skills can also be installed with `npx skills add evilsamaritan/agent-kit --skill <skill-name>`. A standalone skill loses links to its siblings; `agent-creator` and `agent-orchestrator` need the full plugin.
 
@@ -160,10 +164,8 @@ Role templates under `skills/agent-creator/templates/` describe reusable behavio
 bash scripts/validate-repository.sh
 ```
 
-The validator checks plugin manifests, skill metadata, profile canon, generated package drift, unit tests for settings resolution and runtime formats, and a temporary project materialization for native Claude, Codex, and Kimi targets, including freshness cases.
+The validator checks plugin manifests, skill metadata, profile canon, generated package drift, unit tests for settings resolution and runtime formats, and a temporary project materialization for native Claude and Codex targets, including freshness cases.
 
 ## License
 
 MIT
-
-Version changes are synchronized with `node scripts/bump-version.mjs <semver>` before each meaningful commit.

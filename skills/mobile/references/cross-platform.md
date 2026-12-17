@@ -2,7 +2,7 @@
 
 How the SKILL.md patterns map onto shared-code frameworks. These are not tutorials: each section names where a framework puts the lifecycle signal, the owner scope, saved state, background work, and secure storage — and where it leaves a gap you must fill with native code. Language depth: `javascript` (React Native), `kotlin` (KMP); component patterns: `react`.
 
-> **Volatile.** Framework architectures, plugin ecosystems, and store rules on over-the-air updates change often. Library names are examples, not endorsements; check version-specific behavior against current framework and store documentation.
+> **Volatile (check date unknown: unverified).** Framework architectures, plugin ecosystems, and store rules on over-the-air updates change often. Library names are examples, not endorsements; check version-specific behavior against current framework and store documentation.
 
 ## Contents
 

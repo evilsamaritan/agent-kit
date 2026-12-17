@@ -1,7 +1,6 @@
 ---
 name: obsidian
 description: "Configure Obsidian vault behavior. Use for excluded files, Graph view groups and filters, Bases, Canvas, and what belongs in a committed .obsidian folder versus Git ignore. Not for note content, writing style, or knowledge schemas."
-user-invocable: true
 ---
 
 # Obsidian
@@ -18,7 +17,7 @@ Separate three concerns before editing:
 | Obsidian behavior and visualization | This skill |
 | Publication, history, and ignored files | Git and repository policy |
 
-Obsidian settings may visualize a convention the vault already has, but must not create a second, implicit ontology through folders, tags, Graph groups, or Base views. Works for any vault style: engineering docs, personal notes, a team wiki.
+Obsidian settings may visualize a convention the vault already has, but must not create a second, implicit ontology through folders, tags, Graph groups, or Base views.
 
 ## Decision points
 
@@ -45,13 +44,15 @@ If the task changes what notes mean (property vocabulary, relationship semantics
 
 `.gitignore` controls what Git publishes. It does not control Obsidian Search, Graph view, Unlinked Mentions, Quick Switcher, or link suggestions.
 
-When content should be absent or de-emphasized in those surfaces, also configure **Excluded files** (Files and links settings, Manage). Excluded files are hidden in Search, Graph view, and Unlinked Mentions, and less noticeable in Quick Switcher and link suggestions. In vaults the patterns appear as a `userIgnoreFilters` array in `.obsidian/app.json`; that key and the file layout of `.obsidian/` are not part of Obsidian's documented interface, so read the vault's own files before editing and keep unknown keys.
+When content should be absent or de-emphasized in those surfaces, also configure **Excluded files** (Files and links settings, Manage). Excluded files are hidden in Search, Graph view, and Unlinked Mentions, and less noticeable in Quick Switcher and link suggestions (volatile fact, unverified: no Obsidian version recorded; re-check in the current settings). In vaults the patterns appear as a `userIgnoreFilters` array in `.obsidian/app.json`; that key and the file layout of `.obsidian/` are not part of Obsidian's documented interface, so read the vault's own files before editing and keep unknown keys.
 
 Verify Git and Obsidian independently:
 
 1. Git does not track or stage private or temporary paths (`git status`, `git check-ignore -v <path>`).
 2. Obsidian's excluded patterns cover the intended paths (`userIgnoreFilters` in `.obsidian/app.json`).
 3. The exclusion does not hide material needed for normal work.
+4. A fresh clone resolves attachments, symlinks and embedded links.
+5. Mechanical changes (moves, renames, settings) are reported separately from content changes.
 
 ## Graph design
 
@@ -89,8 +90,6 @@ Use Canvas for curated spatial composition, not as the only place where a claim,
 3. Confirm each Graph group query matches property names and values that exist in the notes (search for them).
 4. List orphan notes and unresolved links (Obsidian's unresolved-links view, or a script over `[[...]]` targets), excluding paths in `userIgnoreFilters`.
 5. Confirm `git status` shows no workspace or machine-specific files.
-6. Open a fresh clone and confirm that attachments, symlinks, and embedded links resolve.
-7. Report mechanical changes separately from content changes.
 
 ## Related Knowledge
 

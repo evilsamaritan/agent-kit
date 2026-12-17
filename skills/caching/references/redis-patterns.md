@@ -52,40 +52,6 @@ GETEX session:abc123 EX 3600
 
 For locks, use the [canonical recipe](#distributed-locking), not a bare `SET NX`.
 
-### Hash: Object Cache
-
-```redis
-# Store user profile as hash
-HSET user:123 name "Alice" email "alice@example.com" plan "pro"
-
-# Get specific fields (not the whole object)
-HMGET user:123 name plan
-
-# Increment a field atomically
-HINCRBY user:123 loginCount 1
-
-# Get all fields
-HGETALL user:123
-```
-
-### Sorted Set: Leaderboard
-
-```redis
-# Add scores
-ZADD leaderboard 1500 "player:alice"
-ZADD leaderboard 2300 "player:bob"
-ZADD leaderboard 1800 "player:charlie"
-
-# Top 10 with scores (descending; ZRANGE ... REV replaces the deprecated ZREVRANGE, Redis 6.2+)
-ZRANGE leaderboard 0 9 REV WITHSCORES
-
-# Player rank (0-indexed, descending)
-ZREVRANK leaderboard "player:alice"
-
-# Score range query (ZRANGE ... BYSCORE replaces the deprecated ZRANGEBYSCORE)
-ZRANGE leaderboard 1000 2000 BYSCORE WITHSCORES
-```
-
 ### Sorted Set: Rate Limiter (Sliding Window)
 
 ```redis
@@ -100,29 +66,7 @@ EXEC
 # If ZCARD result > limit, reject request
 ```
 
-### Set: Feature Flags / Membership
-
-```redis
-# Enable feature for specific users
-SADD feature:dark-mode user:1 user:5 user:42
-
-# Check if user has feature
-SISMEMBER feature:dark-mode user:5    # Returns 1 (true)
-
-# Remove user from feature
-SREM feature:dark-mode user:5
-```
-
-### List: Recent Activity Feed
-
-```redis
-# Push new activity (keep last 100)
-LPUSH activity:user:123 '{"type":"purchase","item":"widget"}'
-LTRIM activity:user:123 0 99
-
-# Get recent 10 activities
-LRANGE activity:user:123 0 9
-```
+This version counts rejected requests too, so a client that keeps retrying stays locked out. The Lua version under [Lua Scripts](#lua-scripts) adds an entry only when the request is allowed.
 
 ---
 
@@ -223,29 +167,9 @@ sub.subscribe('cache:invalidate', on_invalidation)
 
 ## Pipelining and Batching
 
-### Pipeline (Reduce Round Trips)
-
-```python
-# Without pipeline: 100 round trips
-for key in keys:
-    redis.get(key)
-
-# With pipeline: 1 round trip
-pipe = redis.pipeline()
-for key in keys:
-    pipe.get(key)
-results = pipe.execute()    # All results at once
-```
+Pipeline independent commands to cut round trips; the client library batches them into one request.
 
 ### Multi/Exec (Atomic Transaction)
-
-```redis
-MULTI
-SET user:123:name "Alice"
-INCR user:123:visits
-EXPIRE user:123:name 3600
-EXEC
-```
 
 **Note:** MULTI/EXEC runs the queued commands in sequence with no other client's commands interleaved, but a command cannot use an earlier command's result and there is no rollback. Use WATCH for optimistic check-and-set, or a Lua script when logic depends on values read inside the operation.
 
@@ -277,9 +201,9 @@ end
 return 0
 """
 
-def acquire_lock(redis, key, ttl=30):
+def acquire_lock(redis, key, ttl_ms=30_000):
     token = uuid.uuid4().hex
-    return token if redis.set(key, token, nx=True, ex=ttl) else None
+    return token if redis.set(key, token, nx=True, px=ttl_ms) else None
 
 def release_lock(redis, key, token):
     return redis.eval(RELEASE, 1, key, token) == 1
@@ -290,7 +214,7 @@ def extend_lock(redis, key, token, ttl_ms):
 
 ```python
 # Skip-if-running guard for a scheduled job
-token = acquire_lock(redis, "lock:daily-report", ttl=3600)
+token = acquire_lock(redis, "lock:daily-report", ttl_ms=3_600_000)
 if token is None:
     return "skipped: already running"
 try:
@@ -355,32 +279,7 @@ appendfsync everysec    # fsync every second (good balance)
 
 ## Connection Management
 
-```python
-# Connection pooling (Python)
-pool = redis.ConnectionPool(
-    host='redis',
-    port=6379,
-    db=0,
-    max_connections=50,
-    socket_timeout=5,
-    socket_connect_timeout=2,
-    retry_on_timeout=True,
-    health_check_interval=30,
-)
-r = redis.Redis(connection_pool=pool)
-```
-
-```javascript
-// Node.js (ioredis)
-const redis = new Redis({
-  host: 'redis',
-  port: 6379,
-  maxRetriesPerRequest: 3,
-  retryStrategy: (times) => Math.min(times * 50, 2000),
-  enableReadyCheck: true,
-  lazyConnect: true,
-});
-```
+Use one pooled client per process with a bounded pool, a short connect timeout (1-2 s), a command timeout, and a capped retry count; unbounded client-side retries multiply load during an outage (policy: `reliability`).
 
 ---
 

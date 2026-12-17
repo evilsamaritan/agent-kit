@@ -1,7 +1,6 @@
 ---
 name: testing
-description: "Design or review tests. Use for unit/integration/e2e/contract strategy, fixtures, mocks, flake diagnosis, coverage, property-based and fuzz testing, and regression cases."
-user-invocable: true
+description: "Write, design or review tests. Use for writing or adding tests for a change, TDD, unit/integration/e2e/contract strategy, fixtures, mocks, flake diagnosis, coverage, property-based and fuzz testing, and regression cases."
 ---
 
 # Testing
@@ -81,6 +80,7 @@ Consumer depends on a producer's contract?
 - **Never mock the database in integration tests.** Mocks drift from the real engine's constraints, locking, and query semantics.
 - **Never mock the code under test.** Shared mocks that replicate production logic prove nothing.
 - **Replace dependencies only at the edge.** A fake inside business logic hides bugs; explicit dependencies (`development`) make the edge easy to reach.
+- **Pick the double by what the test asserts.** Prefer the real unit; then a fake (a working in-memory version of your own adapter, such as a map-backed repository); then a stub returning fixed data. Verify a call with a mock only when the call is the outcome: an email sent, a card charged, an event published. A test asserting that `repo.save` was called passes when the order is saved under the wrong key; reading the order back from the fake does not.
 
 ## Fixtures and test data
 
@@ -148,6 +148,7 @@ Unhealthy use:
 
 Assume LLM-written tests have:
 - **Assertions that mirror the code** (tautological: "function returns 2, so assert 2"). Look for tests that would pass even if the code was wrong.
+- **Assertions that accept wrong results**: `toBeDefined()`, `toBeTruthy()`, `not.toThrow()`, `length > 0`, a snapshot of a computed number. If `applyDiscount(100, 0.1)` returned 100, `toBeDefined()` still passes; `toBe(90)` does not.
 - **Over-mocking** — mocking the code under test, mocking standard library functions.
 - **Missing negative cases** — only the happy path is covered.
 - **Stale fixtures** — made-up emails, placeholder dates, unrealistic edge values.
@@ -156,6 +157,8 @@ Review checklist:
 - Does each test fail if the corresponding production code is broken? (If you can't articulate how, it's not a real test.)
 - Is every mock necessary?
 - Is there at least one failure-path test per function?
+
+A test must fail when the logic it covers breaks. New logic with a branch, loop, parser, amount or time calculation, permission decision or data write leaves such a test; a rename, a move or a pass-through needs none. Name the wrong result each test rejects (`"1,234.50"` parsed as `1`). Watch each new or changed test fail once: break the behavior it claims to cover (negate the condition, return the previous value, skip the write), run it, restore. A test that stays green observes something else; rewrite or remove it. In a fix, the reproduction is this check.
 
 ## Test architecture
 
@@ -166,9 +169,9 @@ Review checklist:
 
 ## Context adaptation
 
-**As implementer:** write tests alongside the code. Failing test first if you can, otherwise immediately after. Don't let a PR land without them.
+**As implementer:** write tests alongside the code. Failing test first if you can, otherwise immediately after. A change with new logic ships with its tests.
 
-**As reviewer:** check that tests would fail if the code were broken. That's the only meaningful test review.
+**As reviewer:** check that tests would fail if the code were broken, using the rubric above.
 
 **As auditor (reviewer scoping to whole suite):** look for flake patterns, over-mocking, coverage concentrated in trivial code while critical paths are thin.
 
@@ -180,7 +183,7 @@ Review checklist:
 - **Mock everything** — a "unit" test that mocks all its dependencies tests nothing but the call graph.
 - **Snapshot addiction** — accepting new snapshots as a workflow instead of reading the diff.
 - **Parallel-unsafe tests** — shared DB / file / global that forces serial execution.
-- **Slow unit tests** — unit tests that take > 100ms aren't unit tests, they're integration tests in disguise.
+- **Slow unit tests** — a "unit" test that needs I/O or sleeps is an integration test: move it or fake the edge.
 - **Ignored tests that never get fixed** — a skipped or disabled test with no ticket is permanent dead weight.
 - **"Tests pass" = good** — tests that pass on broken code are worse than no tests.
 

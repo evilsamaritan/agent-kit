@@ -2,6 +2,17 @@
 
 Subgraph design, entity resolution, migration patterns, and production architecture. Examples use Apollo Federation v2 directives as the worked example; several other routers implement the same directive syntax. Check the project's router and subgraph library versions before copying configuration.
 
+## Contents
+
+- [Federation Architecture](#federation-architecture)
+- [Subgraph Design](#subgraph-design)
+- [Key Concepts](#key-concepts)
+- [Entity Resolution](#entity-resolution)
+- [Subgraph Design Principles](#subgraph-design-principles)
+- [Router Configuration](#router-configuration)
+- [Migration: Monolith to Federation](#migration-monolith-to-federation)
+- [Testing Federation](#testing-federation)
+
 ---
 
 ## Federation Architecture

@@ -29,15 +29,17 @@ Language rule: add the language skill when the kit has one (`javascript`, `pytho
 | Game rules and runtime / game-developer | developer | development, gamedev, the language and engine actually used; performance when frame budgets are routine |
 | Mobile app and its lifecycle / mobile-developer | developer | development, mobile, accessibility; kotlin for Android or KMP, javascript for React Native (iOS specifics live in the mobile skill's iOS reference) |
 | Cross-module decisions / architect | architect | architecture, development; relevant domain knowledge |
-| Independent code review / reviewer | reviewer | development; relevant implementation knowledge; architecture when boundaries are in scope. An adversarial stance or a project severity scale goes in `instructions` |
+| Independent code review / reviewer | reviewer | development, review; relevant implementation knowledge; architecture when boundaries are in scope; refactoring for a structural assignment. An adversarial stance or a project severity scale goes in `instructions` |
 | Measurements, prototypes, spikes / researcher | researcher | performance, development, the language; the zone skill when the harness needs its tooling. Scratch-only by profession; name the scratch directory in `instructions` |
-| Security review / security-reviewer | reviewer | development, security; auth or compliance when in scope |
-| Test ownership / tester | tester | testing, the project language and framework |
-| Game scenarios and state transitions / game-tester | tester | testing, gamedev, the project language |
+| Security review / security-reviewer | reviewer | development, review, security; auth or compliance when in scope |
+| Test ownership / tester | tester | testing, development, the project language and framework |
+| Game scenarios and state transitions / game-tester | tester | testing, development, gamedev, the project language |
 | UI journeys / ui-designer | designer | design, accessibility; html and css, or platform knowledge, for implementation |
 | Documentation / writer | writer | documentation, diagrams; the topic's knowledge |
 | Delivery infrastructure / devops | devops | the container, CI, orchestration, and release knowledge actually used |
 | Reliability / sre | sre | reliability; observability and performance when in scope |
+
+Developer rows: add `refactoring` for an agent that owns restructuring (the profile's default composition carries it; an explicit `skills` list replaces defaults). Each row is a ceiling, not a target: every listed skill is read in full into each spawn, so start from the first few and add on a failure you can name.
 
 ## Project shapes
 
@@ -52,6 +54,10 @@ Language rule: add the language skill when the kit has one (`javascript`, `pytho
 | Mobile app | mobile-developer; backend-developer when the sync API lives in the project; tester |
 
 One developer may own UI and other runtime code when the project is small. Several instances are justified by boundaries and recurring work, not by how many frameworks are installed. New domains can use any suitable profile; do not create a profile for every technology.
+
+Do not add a second instance of a profile only to change model or effort: spawn the one agent with a per-call model and state the effort in the assignment. Add an instance only when tools, access or skills differ. For read-only search, prefer the host's built-in read-only agent over a project agent that carries a profession body.
+
+Access is a trade-off, not a gap. `read-only` has no shell; `full` adds edits and shell together. An agent that must run commands without editing (a reviewer that runs `git diff` or the checks) takes `claude.tools` with `Bash` and no `Edit` or `Write`, but `Bash` is not read-only: pair it with a `permissions` deny rule in the project's Claude settings and an `instructions` line. The researcher's "do not change the repository" is a prose rule for the same reason; add a `permissions` deny for the repository path where it matters.
 
 ## Realistic splits
 

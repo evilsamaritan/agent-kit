@@ -20,48 +20,22 @@ Configuration examples for DNS, TLS, load balancing, CDN topology, Gateway API a
 
 ## DNS Configuration Patterns
 
-### Zone File Example
+### Zone records worth getting right
 
 ```
-$ORIGIN example.com.
-$TTL 3600
-
-; SOA record (serial: any increasing number, commonly YYYYMMDDnn)
-@   IN  SOA   ns1.example.com. hostmaster.example.com. (
-            2026010101  ; Serial
-            3600        ; Refresh
-            900         ; Retry
-            604800      ; Expire
-            300         ; Negative TTL
-        )
-
-; Nameservers
-@       IN  NS    ns1.example.com.
-@       IN  NS    ns2.example.com.
-
-; Address records (documentation ranges)
-@       IN  A     203.0.113.10
-www     IN  A     203.0.113.10
-api     IN  A     203.0.113.11
-api     IN  AAAA  2001:db8::11
-
-; CNAME (aliases to a hosted service; remove when the service is released)
+; CNAME to a hosted service: remove it when the service is released (dangling CNAME = subdomain takeover)
 blog    IN  CNAME site.hosting.example.net.
 
-; MX records (priority ordering)
-@       IN  MX    10  mail1.example.com.
-@       IN  MX    20  mail2.example.com.
-
-; TXT records
-@       IN  TXT   "v=spf1 include:_spf.mail.example.net ~all"
-_dmarc  IN  TXT   "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.com"
-
-; CAA (restrict which CAs may issue; use your CA's published identifier)
+; CAA: restrict which CAs may issue; use your CA's published identifier
 @       IN  CAA   0 issue "ca.example.net"
 @       IN  CAA   0 issuewild ";"  ; no wildcard certs
 
-; HTTPS/SVCB record (service binding, HTTP/3, ECH)
+; HTTPS/SVCB record: service binding, HTTP/3, ECH
 @       IN  HTTPS 1 . alpn="h3,h2" ipv4hint=203.0.113.10
+
+; Mail: SPF and DMARC with a reject policy once reports are clean
+@       IN  TXT   "v=spf1 include:_spf.mail.example.net ~all"
+_dmarc  IN  TXT   "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.com"
 ```
 
 ### DNSSEC
@@ -203,27 +177,16 @@ Check the cert-manager version's Gateway API support and the maintenance status 
 ### HAProxy Configuration
 
 ```
-global
-    maxconn 50000
-    log stdout format raw local0
-
 defaults
     mode http
     timeout connect 5s
     timeout client 30s
     timeout server 30s
-    option httplog
-    option forwardfor
-
-frontend http
-    bind *:80
-    redirect scheme https if !{ ssl_fc }
 
 frontend https
     bind *:443 ssl crt /etc/ssl/certs/combined.pem
     default_backend api_servers
-
-    # Rate limiting
+    # Rate limiting per source address
     stick-table type ip size 100k expire 30s store http_req_rate(10s)
     http-request track-sc0 src
     http-request deny deny_status 429 if { sc_http_req_rate(0) gt 100 }
@@ -232,12 +195,10 @@ backend api_servers
     balance leastconn
     option httpchk GET /readyz
     http-check expect status 200
-
     # Re-encrypt to the backend and verify its certificate
     default-server ssl verify required ca-file /etc/ssl/ca.crt check inter 5s fall 3 rise 2
     server api1 10.0.1.1:8443
     server api2 10.0.1.2:8443
-    server api3 10.0.1.3:8443
 ```
 
 ### nginx Upstream Configuration
@@ -245,12 +206,9 @@ backend api_servers
 ```nginx
 upstream api_backend {
     least_conn;
-
-    server 10.0.1.1:8443 weight=3 max_fails=3 fail_timeout=30s;
-    server 10.0.1.2:8443 weight=2 max_fails=3 fail_timeout=30s;
-    server 10.0.1.3:8443 weight=1 max_fails=3 fail_timeout=30s backup;
-
-    keepalive 32;  # Keep-alive connections to upstream
+    server 10.0.1.1:8443 max_fails=3 fail_timeout=30s;
+    server 10.0.1.2:8443 max_fails=3 fail_timeout=30s;
+    keepalive 32;  # keep-alive connections to upstream
 }
 
 server {
@@ -259,20 +217,14 @@ server {
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate /etc/ssl/ca.crt;
         proxy_http_version 1.1;
-        proxy_set_header Connection "";  # Enable keepalive
+        proxy_set_header Connection "";      # required for upstream keepalive
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-
-        # Timeouts
         proxy_connect_timeout 5s;
         proxy_read_timeout 30s;
-        proxy_send_timeout 30s;
-
-        # Retry on failure
         proxy_next_upstream error timeout http_502 http_503;
-        proxy_next_upstream_tries 2;
+        proxy_next_upstream_tries 2;         # retries re-send the request: only safe for idempotent calls
     }
 }
 ```
@@ -463,16 +415,11 @@ A plaintext leg from the load balancer to the backend contradicts the no-plainte
 
 | Task | Command |
 |------|---------|
-| DNS lookup / trace | `dig example.com +short` / `dig +trace example.com` |
-| DNS HTTPS record | `dig example.com HTTPS +short` |
-| TLS cert check / expiry | `openssl s_client -connect example.com:443 -servername example.com` |
-| TLS 1.3 verification | `openssl s_client -connect example.com:443 -tls1_3` |
-| TCP connectivity | `nc -zv example.com 443` |
+| DNS trace / HTTPS record | `dig +trace example.com` / `dig example.com HTTPS +short` |
+| TLS cert and expiry / TLS 1.3 check | `openssl s_client -connect example.com:443 -servername example.com` / add `-tls1_3` |
 | HTTP timing | `curl -w "@curl-format.txt" -o /dev/null -s https://example.com` |
 | HTTP/3 check | `curl --http3-only https://example.com -I` |
 | Route trace / MTU | `mtr example.com` / `ping -M do -s 1472 example.com` |
-| Port scan / bandwidth | `nmap -sT -p 80,443 example.com` / `iperf3 -c server-ip` |
-| QUIC connectivity | `curl --http3 -v https://example.com 2>&1 | grep QUIC` |
 
 ---
 

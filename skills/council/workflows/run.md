@@ -48,6 +48,6 @@ Five steps; none is optional. Skipping peer review reduces the council to asking
 ## 5. Write the artifacts
 
 1. Take one timestamp (`YYYYMMDD-HHMMSS`) for both files; write them to the working directory unless the user named another place.
-2. Read [report-template.html](../assets/report-template.html), replace every placeholder per the [substitution table](../references/report.md#substitution-table), HTML-escaping all model and user text first. Write `council-report-<timestamp>.html`.
+2. Write the plain-text fields as JSON ([fields](../references/report.md#report-fields)) and run `node scripts/render-report.mjs <fields.json> council-report-<timestamp>.html` from this skill's directory. The script escapes the text, wraps paragraphs and fails on a missing field.
 3. Write `council-transcript-<timestamp>.md` in the [transcript format](../references/report.md#markdown-transcript).
 4. Report both paths and the chair's recommendation and first step in chat. Do not open the files automatically.

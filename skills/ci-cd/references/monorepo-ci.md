@@ -39,7 +39,7 @@ Need transitive dependents of a change?
 | `dorny/paths-filter`, GitLab `rules:changes` | No | List shared packages and the lockfile in every dependent's paths |
 | `git diff --name-only origin/main...HEAD` | No | No dependency; map directories to packages yourself |
 
-Avoid changed-files actions that handle secrets or are not reviewed; one popular action was compromised in 2025. Plain `git diff` or `dorny/paths-filter` with a SHA pin are sufficient.
+Avoid changed-files actions that handle secrets or are not reviewed (the incident is in [github-actions.md](github-actions.md#action-pinning)). Plain `git diff` or `dorny/paths-filter` with a SHA pin are sufficient.
 
 Shallow clones break git-diff-based detection: every package looks changed. Fetch full history (`fetch-depth: 0`), or a blobless clone (`filter: blob:none`) when full history is slow. On PRs, give the tool an explicit base (`TURBO_SCM_BASE`, `--base`) because detached HEADs confuse inference.
 

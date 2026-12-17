@@ -43,8 +43,9 @@ export const RESERVED_HEADINGS = [INSTRUCTIONS_HEADING, SOURCES_HEADING]
 // project that routes delegation itself turns the hint off (`delegation_hint`).
 export function delegationDescription(agent) {
   if (agent.delegationHint === false) return agent.description.trim()
-  const base = agent.description.trim().replace(/[.\s]*$/, '.')
-  return `${base} Project agent with the ${agent.profile} profession and this project's selected skills: use it proactively instead of a generic subagent for this work, including a narrower task inside it.`
+  const trimmed = agent.description.trim()
+  const base = /[.?!]$/.test(trimmed) ? trimmed : `${trimmed.replace(/[.\s]*$/, '')}.`
+  return `${base} Project agent with the ${agent.profile} profession and this project's selected skills. When delegating work in this area, prefer it to a generic subagent, including for a narrower task inside it.`
 }
 
 // Project-specific rules (gates, forbidden paths, report language, read-first
@@ -101,11 +102,11 @@ export function generatedComments(source, provenance, html = false) {
 }
 
 export function isGeneratedAgent(content) {
-  return content.split('\n').slice(0, 20).some((line) => MARKER.test(line))
+  return content.split(/\r?\n/).slice(0, 20).some((line) => MARKER.test(line))
 }
 
 export function readProvenance(content) {
-  for (const line of content.split('\n').slice(0, 30)) {
+  for (const line of content.split(/\r?\n/).slice(0, 30)) {
     const match = METADATA.exec(line)
     if (match) {
       try { return JSON.parse(match[1]) } catch { return undefined }
@@ -115,7 +116,7 @@ export function readProvenance(content) {
 }
 
 export function stripGeneratedComments(text) {
-  return text.split('\n').filter((line) => !MARKER.test(line) && !METADATA.test(line)).join('\n').replace(/^\n+/, '')
+  return text.split(/\r?\n/).filter((line) => !MARKER.test(line) && !METADATA.test(line)).join('\n').replace(/^\n+/, '')
 }
 
 

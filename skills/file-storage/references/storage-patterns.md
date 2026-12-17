@@ -21,7 +21,7 @@ Code samples use the TypeScript SDKs to show request shapes; the same operations
 
 ## Storage Port
 
-Keep provider calls behind a narrow port owned by the application, exposing only the operations the app uses. Add a second implementation when a second provider is committed, not in advance; a lowest-common-denominator interface over every provider hides conditional writes, POST policies, and multipart specifics.
+Keep provider calls behind a narrow port owned by the application (the general rule: `architecture`, ports and adapters). The file-storage-specific point: a lowest-common-denominator interface over every provider hides conditional writes, POST policies, and multipart specifics, so expose only the operations the app uses.
 
 ```typescript
 interface UploadStore {

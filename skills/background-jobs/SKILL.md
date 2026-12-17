@@ -54,7 +54,7 @@ Product examples per category: [queue-patterns.md](references/queue-patterns.md#
 
 ## Delivery semantics
 
-Queues deliver **at least once**. **Effectively-once** = at-least-once delivery + idempotent effects. Broker or queue "exactly-once" features cover only their own state; the guarantee ends at the first external side effect. `message-queues` uses the same statement.
+Queues deliver at least once; effectively-once needs idempotent effects (`message-queues` → [Delivery guarantees](../message-queues/SKILL.md#delivery-guarantees)). For jobs:
 
 1. **Idempotency key per job** derived from intent (`charge:order-123`), claimed before the work ([idempotency-patterns.md](../message-queues/references/idempotency-patterns.md)).
 2. **Database effects** commit in the same transaction as the claim.
@@ -63,7 +63,7 @@ Queues deliver **at least once**. **Effectively-once** = at-least-once delivery 
 
 ## Inbound webhook processing
 
-Verify the signature, persist or enqueue the event, and return 2xx quickly; process from the queue. The job claims the provider's event id before the work (idempotent handler, as above), because providers redeliver. Reconciliation jobs that re-fetch state from the provider cover missed or out-of-order events. Signing and the sender contract: `api-design`; provider specifics: `payments`.
+Process inbound webhooks from the queue, not in the request. The job claims the provider's event id before the work, because providers redeliver; reconciliation jobs that re-fetch state from the provider cover missed or out-of-order events. Receiving contract (signature, quick 2xx, enqueue): `api-design` → [rest-patterns.md](../api-design/references/rest-patterns.md#receiving); provider specifics: `payments`.
 
 ## Job lifecycle
 
@@ -80,12 +80,10 @@ Classify the error first, then count attempts:
 
 ```
 Job failed →
-├── Non-retryable (validation error, deserialization error, deterministic handler bug, 4xx other than 408/429)
+├── Non-retryable (validation or deserialization error, deterministic handler bug, a non-retryable client error)
 │   └── Dead letter now; retrying cannot succeed
-├── Rate limited (429) or timeout (408)
-│   └── Retry after the server's Retry-After, or with backoff
-├── Transient (connection reset, timeout, 502/503/504, lock conflict)
-│   └── Retry with exponential backoff and jitter within a retry budget
+├── Rate limited or transient (which codes and errors: `reliability`)
+│   └── Retry after the server's Retry-After, or with backoff and jitter within a retry budget
 ├── Dependency down for everyone
 │   └── Circuit breaker / pause the queue; do not dead-letter the backlog
 └── Unknown

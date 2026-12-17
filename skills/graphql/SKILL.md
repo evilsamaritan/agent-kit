@@ -9,13 +9,13 @@ Determine the server library and version from the project's manifest or lockfile
 
 ## Hard Rules
 
-- **Input types for mutations** — never reuse output types as inputs.
-- **Expected business failures are data; unexpected failures are errors.** Model known outcomes (email taken, insufficient stock) as typed results in the payload; let everything else propagate to the top-level `errors` with a masked message. Never catch-all into a business code (`development` rule 6).
+- **Separate create and update input types** — an update input distinguishes omitted from explicitly null ([schema-patterns.md](references/schema-patterns.md#input-types)).
+- **Expected business failures are data; unexpected failures are errors.** Model known outcomes (email taken, insufficient stock) as typed results in the payload; let everything else propagate to the top-level `errors` with a masked message. Never catch-all into a business code ([development](../development/SKILL.md#core-rules): errors are not swallowed).
 - **Batch loaders are per request** — a global loader leaks cached data across callers.
 - **Resolvers are thin** — they map arguments, call the domain or service layer, and shape the result. Business rules and authorization decisions live in that layer.
 - **No side effects in query resolvers** — side effects belong in mutations.
 - **Every list is bounded** — connections clamp `first`/`last` to a documented maximum; queries are limited by depth and cost.
-- **`[Item!]!` for lists** — non-null list of non-null items (can be empty).
+- **Lists default to `[Item!]!`** when the list is local and cannot fail independently; a list from a remote service, a separate store or a permission filter is `[Item!]` (nullable), still with non-null items. See Nullability below.
 
 ---
 

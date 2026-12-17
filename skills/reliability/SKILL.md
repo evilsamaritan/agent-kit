@@ -1,7 +1,6 @@
 ---
 name: reliability
-description: "Design and operate reliable services. Use for SLO/SLI, error budgets, burn-rate paging, probes, graceful shutdown, timeouts and retries, circuit breakers, incidents, backups and disaster recovery (RPO/RTO), and toil."
-user-invocable: true
+description: "Design and operate reliable services. Use for SLO/SLI, error budgets, burn-rate paging, probes, graceful shutdown, timeouts and retries, circuit breakers, incidents, backups and disaster recovery (RPO/RTO), and toil. Policy and budgets; where they sit in code is backend."
 ---
 
 # Reliability

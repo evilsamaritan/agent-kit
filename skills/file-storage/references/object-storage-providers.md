@@ -21,7 +21,7 @@ Short-list of object storage providers mapped to the use-case decisions taught i
 | Azure Blob Storage | Hyperscaler native | No (AzCopy/Blob API) | Paid | Entra ID integration, Functions triggers, hot/cool/archive tiers | Not S3-compatible out of the box |
 | Cloudflare R2 | Edge object store | Yes | Zero | Zero egress, Workers integration, built-in CDN | Newer, smaller tooling ecosystem |
 | Backblaze B2 | Independent | Yes | Low / free via CF partners | Cheapest storage, simple pricing | Fewer integrations, single region class |
-| Self-hosted S3-compatible (Ceph RGW, Garage, SeaweedFS, MinIO AIStor) | Self-hosted | Yes (coverage varies) | Your infra | On-prem, air-gapped, data sovereignty | You run it; durability is on you. The MinIO community repository was archived in April 2026 (source-only, AGPLv3); the commercial edition is AIStor. Check each project's maintenance status, edition, and license before choosing |
+| Self-hosted S3-compatible (Ceph RGW, Garage, SeaweedFS, MinIO AIStor) | Self-hosted | Yes (coverage varies) | Your infra | On-prem, air-gapped, data sovereignty | You run it; durability is on you. The MinIO community repository was archived in April 2026 per the text of this note (verify current status; source-only, AGPLv3); the commercial edition is AIStor. Check each project's maintenance status, edition, and license before choosing |
 | Tigris | Multi-region object store | Yes | Low | Globally replicated S3 API, edge-close writes | Newer; fewer native integrations |
 
 ---

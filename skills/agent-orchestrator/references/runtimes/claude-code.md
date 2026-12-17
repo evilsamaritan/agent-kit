@@ -25,7 +25,7 @@
 ## Model, effort, and permissions
 
 - The model resolves in order: the Agent call's `model`, the definition's `model` (`inherit` selects the session model), `CLAUDE_CODE_SUBAGENT_MODEL` when set, then the session model. A project may pin an alias (`opus`, `sonnet`, `haiku`, `fable`) or a full ID.
-- Per call, the Agent tool can override the model and isolation; `effort`, `tools`, `disallowedTools`, and `skills` come from the definition.
+- Per call, the Agent tool can override the model and isolation; `effort`, `tools`, `disallowedTools`, and `skills` come from the definition. To run one profession on a cheaper or stronger model, pass `model` per call instead of configuring a second agent that differs only in model or effort.
 - The definition's tool allowlist bounds the agent; the parent session's permission mode still applies.
 - A generic `general-purpose` subagent has every tool. When a task must stay read-only and no configured agent fits, use a built-in read-only type (`Explore` for search, `Plan` for design) or keep the work in the main session.
 
@@ -39,7 +39,7 @@
 ## Workflows and teams
 
 - Some clients expose a native `Workflow` tool that runs a deterministic multi-agent script (pipeline, parallel, phases); a run can be saved under `.claude/workflows/` (project) or `~/.claude/workflows/`. Call it only when the user explicitly opted in: they asked for a workflow or multi-agent orchestration in their own words, or invoked a command that calls for one. Authorization to use subagents is not authorization to run a Workflow, and an automatically loaded skill is not the user's opt-in. Respect the client's size guideline.
-- Agent teams (peer messaging between teammates) are experimental and disabled by default; they need `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. Use them only when executors must discuss intermediate decisions.
+- Agent teams (peer messaging between teammates) were experimental and disabled by default when this was written (unverified; check the installed version); they need `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. Use them only when executors must discuss intermediate decisions.
 - While agent teams are enabled, an Agent call that passes a `name` starts a teammate, not a subagent, unless it is a fork or passes `isolation`; Claude may also name subagents on its own. A teammate skips the definition's `skills:` preload, so for generated agents omit `name`, pass `isolation`, or list the skill ids in the assignment.
 
 ## Fallback

@@ -128,16 +128,7 @@ Stateless compute is easier to replicate, but state still exists somewhere. Name
 
 A cache is a derived copy with a freshness contract.
 
-Before adding one, define:
-
-- source of truth;
-- cache key and tenant/security scope;
-- acceptable staleness;
-- invalidation or version strategy;
-- miss and stampede behavior;
-- capacity and eviction;
-- outage behavior;
-- observability and correctness tests.
+Name its source of truth and acceptable staleness here; keys, invalidation, stampede control, and outage behavior are owned by [caching](../../caching/SKILL.md).
 
 Use a cache for measured reuse or latency/load constraints. Do not use it to hide an unclear ownership or query model. A TTL is a recovery bound, not proof of correct freshness.
 

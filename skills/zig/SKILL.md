@@ -1,14 +1,13 @@
 ---
 name: zig
 description: "Write or review Zig. Use for .zig/build.zig, comptime, allocators, errors, C interop, build configuration, and resource cleanup."
-user-invocable: true
 ---
 
 # Zig
 
 Systems programming with explicit control: manual memory through an allocator interface, comptime instead of macros, error unions instead of errno, no hidden control flow.
 
-**Determine the Zig version first.** Run `zig version` and read `minimum_zig_version` in `build.zig.zon`. The standard library and the build API break in every minor release, so write only what that version supports. Per-version API changes are in [version-notes.md](references/version-notes.md); this file holds only what stays true across versions.
+**Determine the Zig version first.** Run `zig version` and read `minimum_zig_version` in `build.zig.zon`. The standard library and the build API break in every minor release, so write only what that version supports. Per-version API changes are in [version-notes.md](references/version-notes.md); this file points to version-notes.md wherever a name or behavior depends on the release.
 
 **Hard rules:**
 - No hidden allocations — every allocation goes through an explicit `Allocator` that the caller passes in
@@ -20,11 +19,11 @@ Systems programming with explicit control: manual memory through an allocator in
 
 ## Mental model
 
-Zig is C with better tools, not Rust without the borrow checker. There is no runtime, garbage collector, or hidden allocation: what you write is what executes. Ownership is by convention — the allocator that allocated frees, and the type's `deinit` documents who owns what. That suits embedded, kernels, game engines, and code that talks to C.
+There is no runtime, garbage collector, or hidden allocation: what you write is what executes. Ownership is by convention — the allocator that allocated frees, and the type's `deinit` documents who owns what. That suits embedded, kernels, game engines, and code that talks to C.
 
 ## Allocators
 
-Functions that allocate take an `Allocator` parameter. Containers store no allocator in current versions: pass it to each call that may allocate.
+Functions that allocate take an `Allocator` parameter. Containers take the allocator per call that may allocate (0.15 and later; earlier versions store it).
 
 ```zig
 fn splitLines(gpa: std.mem.Allocator, input: []const u8) ![][]const u8 {
@@ -42,7 +41,7 @@ fn splitLines(gpa: std.mem.Allocator, input: []const u8) ![][]const u8 {
 ├── Scoped bulk work (request, parse, frame) → ArenaAllocator over a backing allocator; free everything at once
 ├── No heap allowed → FixedBufferAllocator over a stack or static buffer
 ├── Debug builds → the leak- and misuse-detecting general-purpose allocator (name varies by version)
-├── Program edge → the allocator the entry point provides (0.16+); otherwise the release multithreaded allocator, or c_allocator when linking libc (names by version in [version-notes.md](references/version-notes.md))
+├── Program edge → the allocator the entry point provides, otherwise the release multithreaded allocator, or c_allocator when linking libc (names by version in [version-notes.md](references/version-notes.md#allocator-names-by-version))
 ├── Tests → std.testing.allocator (fails the test on a leak)
 └── page_allocator → a backing allocator for the others, not for small allocations
 ```
@@ -90,7 +89,7 @@ Code that runs at compile time replaces macros and templates. Types are values: 
 - `@compileError` turns a violated assumption into a build failure with a message.
 - `@embedFile` embeds a file as a constant; `std.StaticStringMap` builds a lookup table at comptime.
 
-If you would write a macro in C, write comptime in Zig. Patterns, and the reflection API shape that changed in 0.17, are in [comptime-patterns.md](references/comptime-patterns.md).
+If you would write a macro in C, write comptime in Zig. Patterns are in [comptime-patterns.md](references/comptime-patterns.md); the reflection API changes between releases ([version-notes.md](references/version-notes.md)).
 
 ## Build system
 
@@ -154,23 +153,17 @@ Use tagged unions for closed sets: tokens, protocol messages, states. List the r
 | `ReleaseFast` | Off | Benchmarked hot paths where the speed is proven needed |
 | `ReleaseSmall` | Off | Binary size: embedded, WASM |
 
-Zig 0.17 renamed the enum tags to `debug`, `safe`, `fast`, `small` (`std.lang.Optimize`); the names above remain as deprecated aliases and `-Doptimize=ReleaseSafe` is still accepted ([version-notes.md](references/version-notes.md)).
+Optimize-mode tag names differ by release; see [version-notes.md](references/version-notes.md).
 
 ## Anti-patterns
 
 | # | Anti-pattern | Problem | Fix |
 |---|--------------|---------|-----|
-| 1 | `_ =` on an error with no reason | Hides bugs | Handle it, or comment why it is safe to drop |
-| 2 | `c_allocator` or `page_allocator` in tests | No leak detection | `std.testing.allocator` |
-| 3 | Acquiring without `errdefer` | Leaks on error paths | One `errdefer` per resource acquired before a failable step |
-| 4 | Many-item pointers where a slice works | No length, no bounds checks | `[]T` |
-| 5 | `@intCast` without validation | Illegal behavior in unsafe modes | Check the range first, or use `std.math.cast` |
-| 6 | Mutable global state | Untestable, thread-unsafe | Pass state and dependencies explicitly (`development`) |
-| 7 | `catch unreachable` on unproven errors | Traps in safe modes, undefined behavior in `ReleaseFast` | Handle the error |
-| 8 | Allocation inside a hot loop | Slow, fragments memory | Pre-size, reuse a buffer, or reset an arena per iteration |
-| 9 | Freeing with a different allocator than allocated | Undefined behavior | Same allocator for alloc and free |
-| 10 | Resource acquired without an immediate `defer` | Leaks on early return | `defer` on the next line |
-| 11 | Copying API usage from old examples | Does not compile on the project's version | Check [version-notes.md](references/version-notes.md) |
+| 1 | `c_allocator` or `page_allocator` in tests | No leak detection | `std.testing.allocator` |
+| 2 | `@intCast` without validation | Illegal behavior in unsafe modes | Check the range first, or use `std.math.cast` |
+| 3 | Mutable global state | Untestable, thread-unsafe | Pass state and dependencies explicitly (`development`) |
+| 4 | Allocation inside a hot loop | Slow, fragments memory | Pre-size, reuse a buffer, or reset an arena per iteration |
+| 5 | Copying API usage from old examples | Does not compile on the project's version | Check [version-notes.md](references/version-notes.md) |
 
 ## Related Knowledge
 

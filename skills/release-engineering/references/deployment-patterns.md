@@ -137,9 +137,9 @@ Cost control: a TTL (destroy after idle days), shared databases with per-PR sche
 | Compose files, log rotation settings, container runtime flags | `docker` |
 | GitOps controllers (Argo CD, Flux), Kustomize and Helm | `kubernetes` |
 | Pipelines and approval gates | `ci-cd` |
-| Cost controls beyond preview TTLs | no dedicated skill; keep environment TTLs and right-sizing review in the pipeline |
+| Cost controls beyond preview TTLs | keep environment TTLs and right-sizing review in the pipeline |
 
-Infrastructure as code and GitOps follow one rule: the desired state lives in version control, changes go through review, and drift is detected and reconciled instead of fixed by hand. There is no infrastructure-as-code skill in this kit.
+Infrastructure as code and GitOps follow one rule: the desired state lives in version control, changes go through review, and drift is detected and reconciled instead of fixed by hand.
 
 ---
 

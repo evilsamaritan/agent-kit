@@ -22,35 +22,13 @@ Snippets use `<sha> # vX.Y.Z` placeholders for action pins and a fixed runner la
 - [Attestations](#attestations)
 - [Security Scanning](#security-scanning)
 - [Anti-Patterns](#anti-patterns)
+- [Volatile facts](#volatile-facts)
 
 ---
 
 ## Workflow Basics
 
-### Trigger events (`on:`)
-
-```yaml
-on:
-  push:
-    branches: [main]
-    paths: ["src/**", "package.json"]
-  pull_request:
-    branches: [main]
-    paths-ignore: ["docs/**", "*.md"]
-  workflow_dispatch:
-    inputs:
-      environment:
-        type: choice
-        options: [staging, production]
-        default: staging
-  schedule:
-    - cron: "0 2 * * 1"          # Mondays 02:00 UTC
-  workflow_call:                 # callable from other workflows
-    inputs:
-      image-tag:
-        required: true
-        type: string
-```
+### Triggers
 
 `paths:` and `paths-ignore:` filter the whole workflow trigger, not individual jobs. Job-level filtering: [Monorepo Patterns](#monorepo-patterns). A required status check from a workflow that is skipped by path filters stays pending; use a final "all checks" job as the required check.
 
@@ -63,7 +41,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30          # always set
+    timeout-minutes: 30          # always set: a hung job otherwise runs to the platform limit
     permissions:
       contents: read
       packages: write
@@ -204,7 +182,7 @@ GCP uses `google-github-actions/auth` with `workload_identity_provider` and `ser
 
 ## Action Pinning
 
-Tags are mutable: a compromised maintainer account can repoint a tag at malicious code. Pin every third-party action to a full commit SHA and keep the version as a comment.
+Tags are mutable: a compromised maintainer account can repoint a tag at malicious code. Pin every third-party action to a full commit SHA and keep the version as a comment. First-party actions (`actions/*`) carry the same risk at lower probability: pin them too when the organization enforces SHA pins, and always pin the third-party ones.
 
 ```yaml
 - uses: actions/checkout@<sha>  # vX.Y.Z
@@ -228,34 +206,13 @@ updates:
 
 3. Enforce with the organisation or repository policy that requires full-length SHA pins, and review each Dependabot PR's diff for actions you do not control. Prefer actions from verified maintainers, and replace a trivial third-party action with a few lines of shell.
 
-Runtime note: JavaScript actions run on Node 24 on GitHub-hosted runners (default since 2026-06-16; Node 20 removal was scheduled for 2026-09-23), so upgrade actions whose latest release still declares `node20`.
-
 A known compromise (the `tj-actions/changed-files` action leaked secrets from many repositories in March 2025, CVE-2025-30066) is the reason to pin: prefer `dorny/paths-filter` or plain `git diff` for change detection, and review any action that touches secrets.
 
 ---
 
 ## Caching
 
-Prefer the `cache:` input of setup actions; it derives the key from the lockfile.
-
-```yaml
-- uses: actions/setup-node@<sha>  # vX.Y.Z
-  with:
-    node-version: "24"
-    cache: npm                  # or pnpm, yarn
-- uses: actions/setup-go@<sha>  # vX.Y.Z
-  with: { go-version-file: go.mod, cache: true }
-```
-
-For anything else, use `actions/cache` with a key of OS plus lockfile hash and a prefix `restore-keys` fallback:
-
-```yaml
-- uses: actions/cache@<sha>  # vX.Y.Z
-  with:
-    path: ~/.cache/tool
-    key: ${{ runner.os }}-tool-${{ hashFiles('**/lockfile') }}
-    restore-keys: ${{ runner.os }}-tool-
-```
+Prefer the `cache:` input of setup actions (`actions/setup-node` with `cache: npm`, `actions/setup-go` with `cache: true`); it derives the key from the lockfile. For anything else, use `actions/cache` with a key of `${{ runner.os }}-<tool>-${{ hashFiles('**/lockfile') }}` and a prefix `restore-keys` fallback.
 
 Use `actions/cache/restore` and `actions/cache/save` separately when the cache must be saved even if later steps fail, or saved only on the default branch. Caches are best-effort and scoped by branch: PR runs restore from the base branch's caches but cannot write to it. Never cache secrets or credentials directories.
 
@@ -412,10 +369,9 @@ Generate the matrix from a prior job with `matrix: ${{ fromJSON(needs.setup.outp
 
 ## Runners
 
-- Pin an explicit runner label rather than `ubuntu-latest`; the alias moves when the default image changes and breaks workflows without a diff.
+- `ubuntu-latest` changes image under you without a diff in the repository; an explicit label does not, but explicit labels are retired on a schedule. Pin an explicit label for release and deploy jobs; `-latest` is acceptable for lint-only jobs if image drift is accepted.
 - Check the current runner images and sizes in the documentation; larger, GPU, and ARM runners exist and depend on the plan.
 - Self-hosted runners: use ephemeral runners, never attach them to public repositories (any fork PR can run code on them), and isolate them from production networks.
-- Always set `timeout-minutes`.
 
 ---
 
@@ -430,14 +386,7 @@ Generate the matrix from a prior job with `matrix: ${{ fromJSON(needs.setup.outp
     if-no-files-found: error
 ```
 
-Artifacts pass files between jobs; with the same upload, `actions/download-artifact` retrieves them. Job outputs carry small values.
-
-| Mechanism | Use |
-|-----------|-----|
-| `echo "k=v" >> "$GITHUB_OUTPUT"` | Step and job outputs |
-| `echo "K=v" >> "$GITHUB_ENV"` | Env for later steps (never from untrusted input) |
-| `echo "::add-mask::$VALUE"` | Mask a derived value in logs |
-| upload/download artifact | Files between jobs |
+Artifacts pass files between jobs (`actions/download-artifact` retrieves them); job outputs (`$GITHUB_OUTPUT`) carry small values. Never write untrusted input to `$GITHUB_ENV`. Mask a derived secret value with `echo "::add-mask::$VALUE"`.
 
 Artifacts and outputs from untrusted workflow runs (for example a `workflow_run` consuming a fork PR's artifacts) are untrusted input.
 
@@ -445,7 +394,7 @@ Artifacts and outputs from untrusted workflow runs (for example a `workflow_run`
 
 ## Attestations
 
-`actions/attest` creates signed attestations (build provenance, SBOM, or a custom predicate) linking an artifact to the workflow that built it; `actions/attest-build-provenance` (v4 and later) is a thin wrapper over it, so use `actions/attest` in new workflows. It needs `id-token: write` and `attestations: write`; the action's README also lists `artifact-metadata: write`, and `packages: write` when pushing the attestation to a registry (`push-to-registry`).
+`actions/attest` creates signed attestations (build provenance, SBOM, or a custom predicate) linking an artifact to the workflow that built it. It needs `id-token: write` and `attestations: write`, plus `packages: write` when pushing the attestation to a registry (`push-to-registry`); extra permissions and the relation to `actions/attest-build-provenance`: [Volatile facts](#volatile-facts).
 
 ```yaml
 - uses: actions/attest@<sha>  # vX.Y.Z
@@ -474,16 +423,19 @@ Availability for private repositories depends on the plan. Levels and what they 
 
 ## Anti-Patterns
 
+The security anti-patterns (mutable refs, broad `permissions`, script injection, `pull_request_target`, `secrets: inherit`) are covered under [Security](#security) and [Action Pinning](#action-pinning). Others:
+
 | Don't | Why | Instead |
 |-------|-----|---------|
-| `uses: actions/checkout@v4` or `@main` | Mutable ref; supply chain vector | Full SHA with a version comment |
-| `permissions: write-all` or no `permissions:` | Excessive token scope | `contents: read` default, widen per job |
-| No `timeout-minutes` | Hung job burns minutes until the platform limit | Set it on every job |
-| Long-lived cloud keys in secrets | Rotation burden, leak = lasting access | OIDC federation |
-| `${{ github.event... }}` inside `run:` | Script injection | Pass through `env:` |
-| `pull_request_target` plus checkout of PR code | Runs untrusted code with secrets | Avoid; split into an unprivileged build and a privileged follow-up that reads only data |
-| `ubuntu-latest` | Silent image upgrades | Explicit label |
-| `secrets: inherit` | Passes unrelated secrets to the callee | Pass the named secrets |
 | Default 90-day artifact retention for build output | Storage cost | Set `retention-days` |
 | `fail-fast` left on for test matrices | First failure hides others | `fail-fast: false` |
 | Polling external services in a step | Burns runner minutes | Event triggers or webhooks |
+
+---
+
+## Volatile facts
+
+Verify against GitHub's current documentation; none of these is checked here.
+
+- JavaScript actions run on Node 24 on GitHub-hosted runners (default since 2026-06-16); Node 20 removal was scheduled for 2026-09-23, a date now past, so check current status and upgrade actions whose latest release still declares `node20`.
+- `actions/attest-build-provenance` (v4 and later) is a thin wrapper over `actions/attest`; the `actions/attest` README also lists `artifact-metadata: write`.

@@ -1,6 +1,6 @@
 # Lifecycle and State Restoration
 
-Platform-neutral depth for SKILL.md rules 1–3. Platform APIs: [android.md](android.md), [ios.md](ios.md), [cross-platform.md](cross-platform.md).
+Platform-neutral depth for the "Lifecycle is the contract", "State restoration" and "Async work and cancellation" rules of SKILL.md. Platform APIs: [android.md](android.md), [ios.md](ios.md), [cross-platform.md](cross-platform.md).
 
 ## Contents
 
@@ -155,11 +155,9 @@ Background job, per run:
 
 1. Load the record; stop if it is `done` or `cancelled`, or if its owner is not the signed-in user.
 2. Stop with `failed(file_missing)` if the local file is gone.
-3. Create a server session with the idempotency key if none exists; the server returns the same session for the same key.
-4. Ask the server for the committed offset.
-5. Send chunks from that offset; persist `confirmedOffset` after each acknowledged chunk; check cancellation between chunks.
-6. Finalize with the idempotency key; store the server media ID; set `done`; delete the local copy per retention policy.
-7. Return "retry" to the scheduler for transient errors (it applies backoff); set `failed(reason)` for permanent ones.
+3. Create (or reuse, by idempotency key) the server session, ask for the committed offset, and send chunks from it; persist `confirmedOffset` after each acknowledged chunk and check cancellation between chunks.
+4. Finalize with the idempotency key; store the server media ID; set `done`; delete the local copy per retention policy.
+5. Return "retry" to the scheduler for transient errors (it applies backoff); set `failed(reason)` for permanent ones.
 
 | Edge case | Handling |
 |---|---|

@@ -152,7 +152,7 @@ Enforce MFA on sensitive operations (password or email change, payout, role elev
 
 ## API Keys
 
-High-entropy random secret with a public prefix for identification and secret scanning; store a hash; show once; scope to permissions; expire and rotate; rate-limit per key; log only the prefix and last characters. Generation code: [token-patterns.md](references/token-patterns.md#api-key-patterns).
+High-entropy random secret with a public prefix for identification and secret scanning; store a hash; show once; scope to permissions; expire and rotate; rate-limit per key; log only the prefix and last characters; accept keys in a header, never in a query string, where URLs leak them into logs and referrers. Generation code: [token-patterns.md](references/token-patterns.md#api-key-patterns).
 
 ---
 

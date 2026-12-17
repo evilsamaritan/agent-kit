@@ -16,25 +16,15 @@ Checklists for reviewing each reliability domain. Rules and rationale are in SKI
 
 ## Health Checks
 
-- [ ] Liveness check exists: "process is running and not deadlocked"
-- [ ] Readiness check exists: can this instance serve now (warmed up, local resources ready); dependency checks only where deliberately chosen
+- [ ] Probes follow [Health checks](../SKILL.md#health-checks): liveness, if present, checks the process only; readiness is local ability to serve; a shared-dependency outage does not make every instance unready
 - [ ] Startup probe exists for services with slow initialization
-- [ ] Liveness checks the process only; no dependency calls
-- [ ] Readiness reflects local ability to serve; critical dependencies are checked deliberately, with degraded behaviour defined
-- [ ] A shared-dependency outage does not make every instance unready
 - [ ] Probe endpoints are lightweight (no expensive queries)
-- [ ] Probe detail (version, dependency status) is limited to internal callers
 - [ ] Unready or restarting instances raise a symptom alert, not just a log line
 
 ## Graceful Shutdown
 
 - [ ] SIGTERM handler registered in every service
-- [ ] Readiness fails first and deregistration propagation is waited out before new work is refused
-- [ ] New work intake then stopped (stop consuming, close listener)
-- [ ] In-flight operations are drained before closing resources
-- [ ] State is flushed (offsets committed, buffers flushed, DB writes completed)
-- [ ] Resources are released (connections closed, pools drained, servers stopped)
-- [ ] Shutdown has a timeout (don't hang forever waiting for drain)
+- [ ] The sequence in [Graceful shutdown](../SKILL.md#graceful-shutdown) is implemented, with a timeout so shutdown cannot hang
 - [ ] Exit code 0 on clean shutdown, non-zero on error or timeout
 - [ ] Shutdown sequence is logged (which phase, what was abandoned if timed out)
 

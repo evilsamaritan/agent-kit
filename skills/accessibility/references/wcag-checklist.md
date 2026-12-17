@@ -104,9 +104,9 @@ Organized by principle (POUR). This is not the full list of A and AA criteria: i
 
 **1.4.3 Contrast (Minimum) (AA)** — 4.5:1 normal text, 3:1 large text
 
-**1.4.5 Images of Text (AA)** — use real text, not images of text, unless essential (logos)
-
 **1.4.4 Resize Text (AA)** — content usable at 200% zoom, no horizontal scrolling
+
+**1.4.5 Images of Text (AA)** — use real text, not images of text, unless essential (logos)
 
 **1.4.10 Reflow (AA)** — no horizontal scroll at 320px viewport width (equivalent to 400% zoom)
 
@@ -264,7 +264,7 @@ Modal dialogs: focus stays inside while open, Escape closes, focus returns to th
 
 ```html
 <!-- Search results count announced automatically -->
-<div role="status" aria-live="polite">42 results found</div>
+<div role="status">42 results found</div>
 
 <!-- Success toast — polite status, not an alert -->
 <div role="status">Item saved successfully</div>

@@ -13,7 +13,7 @@
 - [Mutex Rules](#mutex-rules)
 - [Common Mistakes](#common-mistakes)
 
-Tokio is the default runtime for services; libraries stay runtime-agnostic. The ownership rule behind the cancellation patterns (async work has an owner that cancels it and releases what it holds on every path) is `development` rule 5; this file shows the Tokio idioms.
+Tokio is the default runtime for services; libraries stay runtime-agnostic. The ownership rule behind the cancellation patterns (async work has an owner that cancels it and releases what it holds on every path) is `development`: [async work has an owner](../../development/SKILL.md#core-rules); this file shows the Tokio idioms.
 
 ---
 
@@ -27,7 +27,8 @@ Unordered results as fast as possible                  → FuturesUnordered
 First one to complete wins                             → tokio::select!
 Deadline on one operation                              → tokio::time::timeout(dur, fut)
 Cancel on signal / shutdown                            → CancellationToken + select!
-CPU-bound work                                         → spawn_blocking
+Short CPU-bound or blocking call                       → spawn_blocking
+Sustained or parallel CPU-bound work                   → a dedicated pool (rayon) bridged with a oneshot channel
 ```
 
 ---
@@ -109,7 +110,7 @@ token.cancel(); // cancels all children too
 ## Pattern 4: Bounded Channels for Backpressure
 
 ```rust
-// ALWAYS use bounded channels in production
+// Default to bounded channels in production
 let (tx, mut rx) = tokio::sync::mpsc::channel::<Work>(100); // buffer = 100
 
 // Producer: will block when buffer is full (backpressure)
@@ -262,8 +263,6 @@ let handle = tokio::spawn(background_task());
 
 Use during review or before marking async code complete:
 
-- [ ] No `std::thread::sleep` inside `async fn` — use `tokio::time::sleep`
-- [ ] No blocking I/O (`std::fs`, `std::net`) on the async executor — use `tokio::fs` or `spawn_blocking`
 - [ ] No `.unwrap()` on `JoinHandle::await` — panics propagate as `JoinError`
 - [ ] No `std::sync::Mutex` held across `.await` points — use `tokio::sync::Mutex`
 - [ ] `tokio::spawn` tasks are `'static` — check for non-obvious captures

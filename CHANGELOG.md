@@ -1,5 +1,56 @@
 # Changelog
 
+## 5.0.0
+
+Agents write most of the code they review, so the checks for typical agent failures run by default instead of waiting for suspicion: a name from a dependency that does not exist as used, plausible logic that is wrong at a limit, a test that cannot fail, a claim the change does not keep, leftover scaffolding. Code work is split into three skills with one owner each, and every skill was audited against Anthropic's prompt-audit and harness-audit guidance.
+
+### Breaking
+
+- Kimi Code support is removed: no Kimi target, manifest, overlay or runtime reference. Drop `kimi` from `runtimes` in `.agent-kit/agents.json` and delete old `.kimi-code/agents/` files by hand; the materializer no longer manages them.
+- Profile compositions changed; regenerate project agents. `developer` adds `refactoring`; `reviewer` requires `review`; `tester` requires `development`; `devops` adds `development`. A profile body names a skill outside its default composition only "when it is in your composition".
+- Generated descriptions no longer tell the host to use the agent proactively; they say to prefer it to a generic subagent when delegating work in its area.
+- `development/references/refactoring.md` is now `moves.md`, the one owner of moves and temporary bridges.
+- `council` no longer declares `allowed-tools`; its HTML report is rendered by `skills/council/scripts/render-report.mjs` instead of being filled in by the model.
+
+### New skills and rules
+
+- New `review` skill: checks the final code for defects, regressions and gaps in failure coverage. The reviewer profile includes it by default.
+  - Four risk-check rows run on every change that contains their trigger: a call, option or configuration key from a dependency is compared with its declaration in the installed version; a changed condition or calculation is tried below, at and above each limit; temporary or unfinished code is searched for; a changed test must reject a named wrong result.
+  - The workflow orders checks by what a defect would cost, reports new logic that no assertion would catch, and checks each claim the change makes. A marked limit or recorded decision is not a finding until its trigger is met.
+- New `refactoring` skill: diagnoses design problems, compares transformations and verifies behavior. It can run independently or before final review. Smells start with the cues an author can see in a diff; alternatives show worked choices where the simpler shape wins.
+- `development` shares readability checks with structural reviewers, and the developer applies them before handoff even when the refactoring step is skipped. New references `state-and-effects` and `readability`. The change workflow asks for a test for new logic that names the wrong result it rejects, watches each new or changed test fail once, and reports what was not built on purpose. Before adding a factory, registry, strategy, observer or wrapper, the developer tries the simpler shape in refactoring's alternatives.
+- Owner skills gain the concrete rules review points to:
+  - `observability`: a failure is logged once, where it is handled; an expected outcome is not ERROR.
+  - `testing`: choose the test double by what the test asserts; assertions such as `toBeDefined()` accept wrong results.
+  - `reliability`: rules and an example for a fallback in code.
+  - `javascript`: casts and suppressions that silence the type checker; mutating what the caller passed.
+  - `i18n`: formatting with the runtime's defaults, keys built at runtime, sorting display text by code point.
+  - `frontend`: per-user client state ends with the session. `react`: render output that differs between server and client.
+  - `database`: writes that hold an invariant together share one transaction; row locks in one order. The review protocol reports a missing index, transaction or bound only when its condition holds.
+  - `security`: XML parsers in the input-control tree.
+  - `skill-creator`: a paired run before adopting a change to a skill that loads into every task of its kind.
+- `architecture` and `agent-orchestrator` connect the design decision, implementation and independent review.
+- `development` gains a rule for code comments (default none; only facts code and types cannot carry), and `review` treats a violation of development's core rules in added or modified code as a finding.
+
+### Audit
+
+Every skill, profile, script and repository file was audited (about 230 findings) and fixed slice by slice; the full diff was then checked for lost rules and broken examples.
+
+- One owner per rule: a test that must fail when the code breaks lives in `testing`; marking a kept limit lives in `development`'s proportion reference; UI performance causes and fixes live in `frontend`, thresholds and measurement in `performance/references/web-vitals.md`; View Transitions CSS in `css`, the JS API in `web`; the one-writer rule in `frontend` for UI state. Others point to the owner by a link to a heading, never by a rule number.
+- Routing: `council` sends code review to `review`; descriptions of `development`, `refactoring`, `review`, `testing`, `init`, `agent-creator`, `web`, `html`, `accessibility`, `backend`, `reliability`, `ci-cd` and `release-engineering` carry their tie-breaks; `init` reaches `payments`, `realtime`, `search`, `i18n`, `file-storage`, `networking`, `seo`, `feature-sliced-design` and `obsidian`, and names the deliberate gaps (infrastructure as code, git workflow, LLM applications).
+- `skill-creator`: no rule asks for emphasis words; new checks for dated prompt patterns, pointers by item number, a Contents list in long references, and a re-audit when the target model changes (53 checks). A behavior check before adopting a skill change uses 20–30 real tasks and measures run-to-run variance.
+- `agent-orchestrator`: a small change in one owner area is done in the main thread; an independent check is added by risk, not to every change. `agent-creator` states what preloading a skill costs and says not to add a second instance of a profile only to change model or effort.
+- Corrected guidance: Kotlin `advanceTimeBy` tests need `runCurrent()`; Rust adds `.context()` at layer boundaries; the Redis lock uses milliseconds throughout; Kafka partitions are sized from measured per-partition throughput; GraphQL list nullability follows the source of the list; rate limiting runs coarse before authentication and per identity after it; `file-storage` allows a CDN in front of a private bucket for public assets; PodDisruptionBudgets apply from two replicas, with topology spread for replicas; example manifests and compose files follow their own security rules; a weak `toBeDefined()` template assertion is replaced.
+- Volatile versions, dates and product status moved out of `SKILL.md` files into dated "Volatile facts" sections, or are marked unverified; nothing was rewritten from memory.
+- Textbook material a capable model already knows was cut: the skills are about 1,300 lines shorter net while gaining the rules above. Decision rules, defaults with exceptions, gotchas and worked examples stay.
+
+### Fixed
+
+- Materializer: generated files with CRLF line endings are still recognized; a dangling symlink in an agents folder no longer aborts the run; malformed entries get a validation error instead of a crash; a passing `--check` no longer fails on a missing version header; `--prune` refuses to run with `--config`. New tests cover these, `--agent`, `--brief` and distinct descriptions.
+- `validate-repository.sh` checks `#anchor` targets, skill names in routing text and the `CLAUDE.md` symlink, and warns about references over about 100 lines without a Contents list.
+- `docs/decisions/` is tracked: ADR 0001 (portable generated targets) is brought up to date, and ADR 0002 records the code-practice ownership decision and the standing owner decisions.
+
+
 ## 4.0.0
 
 The first stable 4.0 release: everything from rc.1 to rc.9, plus fixes to the organization rule after an independent review. Upgrading from 3.x: [Upgrading to 4.0](#upgrading-to-40); the release-candidate entries below list each change.

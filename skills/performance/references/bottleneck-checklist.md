@@ -2,6 +2,8 @@
 
 Per-layer audit checklist for compute, memory, I/O, and concurrency. Database, queue, cache, and serialization depth belongs to sibling skills; see the pointers below.
 
+Each item is a question to answer from a profile or measurement, not a fix to apply. Recommend a change only where a measurement shows the cost.
+
 ## Contents
 
 - [Compute](#compute)
@@ -20,16 +22,12 @@ Per-layer audit checklist for compute, memory, I/O, and concurrency. Database, q
 - [ ] No busy-wait loops or spin locks in application code
 - [ ] Hot-path code avoids unnecessary allocations (object reuse, pre-allocation)
 - [ ] JIT warmup considered for JVM / V8 / JSC (cold start vs steady state)
-- [ ] Regex compilation cached (not recompiled per invocation)
-- [ ] Cryptographic operations use hardware acceleration where available
 
 ## Memory
 
 - [ ] No unbounded collections (maps, arrays, caches grow without limit)
 - [ ] Caches have eviction policy (LRU, TTL, max size)
 - [ ] Large temporary allocations avoided in hot paths
-- [ ] Object pooling used for high-frequency allocations
-- [ ] Weak references used for cache entries where appropriate
 - [ ] No timer leaks (setInterval / recurring tasks not cleared on shutdown)
 - [ ] No event listener leaks (subscriptions without unsubscribe)
 - [ ] Buffer sizes appropriate (not over-allocating for small messages)
@@ -62,7 +60,6 @@ Measure first (slow-query log, queue lag, cache hit rate and cost, serialization
 - [ ] Bounded concurrency for parallel I/O operations (semaphore, worker pool)
 - [ ] No shared mutable state without synchronization
 - [ ] Lock granularity appropriate (not holding locks across I/O)
-- [ ] Lock-free data structures used where contention is high
 - [ ] Async/await chains are not excessively deep (promise/future/task overhead)
 - [ ] Resource cleanup on shutdown (timers cancelled, connections closed); shutdown semantics in `reliability`
 - [ ] Deadlock prevention (consistent lock ordering, timeouts on lock acquisition)

@@ -2,14 +2,14 @@
 
 Language Dockerfiles, BuildKit features, monorepo builds, `.dockerignore`, debugging, and image sources.
 
-Example versions (as of 2026-10): Node 24 (Node 26 becomes LTS on 2026-10-28), Python 3.14, Go 1.27, Rust 1.99, Debian 13 for distroless. Replace them with the current supported release and pin a digest in production, kept current by an update bot.
+Example versions (as of 2026-10): Node 24 (Node 26 was scheduled to become LTS on 2026-10-28; verify current status), Python 3.14, Go 1.27, Rust 1.99, Debian 13 for distroless. Replace them with the current supported release and pin a digest in production, kept current by an update bot.
 
 ## Contents
 
 - [Language-Specific Dockerfiles](#language-specific-dockerfiles) — Node.js, Python, Go, Rust
 - [BuildKit Features](#buildkit-features) — Cache mounts, build secrets, multi-platform, bake
 - [Monorepo Builds](#monorepo-builds) — Root context, turbo prune, selective COPY
-- [Optimization Techniques](#optimization-techniques) — .dockerignore, image size
+- [Optimization Techniques](#optimization-techniques) — .dockerignore
 - [Health Check Patterns](#health-check-patterns) — HTTP, database, without curl
 - [Security Patterns](#security-patterns) — Non-root, read-only, capabilities, scanning
 - [Debug Containers](#debug-containers) — namespace-joining debug container, `docker debug`, debug stage, netshoot
@@ -115,12 +115,12 @@ The dummy-build trick caches dependencies; a dedicated cache tool or cache mount
 ```dockerfile
 # syntax=docker/dockerfile:1
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
     cargo build --release --locked && cp target/release/myapp /usr/local/bin/
 ```
+
+Mount the package manager's cache directory the same way for pip (`/root/.cache/pip`) and Go (`/go/pkg/mod`).
 
 A cache mount is not part of the image; copy build outputs out of any mounted `target` directory in the same `RUN`. Debian-based images delete apt caches by default; disable that behaviour before cache-mounting apt directories.
 
@@ -172,12 +172,7 @@ target "worker" {
 }
 ```
 
-```bash
-docker buildx bake                                   # all targets in parallel
-TAG=1.2.3 docker buildx bake api                     # override an HCL variable (environment variable)
-docker buildx bake api --set api.tags=registry.example.com/api:1.2.3   # override a target attribute
-docker buildx bake --set "*.args.NODE_ENV=production"                 # override a build arg on all targets
-```
+Override a target attribute with `docker buildx bake api --set api.tags=registry.example.com/api:1.2.3`, or a build arg on all targets with `--set "*.args.NODE_ENV=production"`. Run `docker buildx bake` and `TAG=1.2.3 docker buildx bake api` as in [SKILL.md](../SKILL.md#buildx-buildkit--bake).
 
 ---
 
@@ -261,41 +256,9 @@ In CI, give each image its own cache scope or ref (`type=gha,scope=api`, or a re
 
 ## Optimization Techniques
 
-### .dockerignore Template
+### .dockerignore
 
-```
-.git
-.github
-.vscode
-.idea
-node_modules
-dist
-build
-coverage
-*.log
-*.md
-.env
-.env.*
-.DS_Store
-docker-compose*.yml
-Dockerfile*
-.dockerignore
-**/*.test.*
-**/*.spec.*
-```
-
-Without a `.dockerignore`, the whole directory goes to the builder, slowing builds and risking secrets in layers. Do not ignore files that a `COPY` needs (for example `*.md` when a README is packaged).
-
-### Reducing Image Size
-
-| Technique | Effect |
-|-----------|--------|
-| Multi-stage build | Only runtime artifacts ship |
-| Minimal base (slim, distroless, scratch) | Orders of magnitude smaller than a full distro |
-| Prune dev dependencies | `npm prune --omit=dev`, `pnpm install --prod` |
-| Strip debug info | `-ldflags="-w -s"` (Go), `strip` (C/Rust) |
-| `.dockerignore` | Smaller context, faster builds |
-| One `RUN` with cleanup | No residual package caches |
+Ignore `.git`, dependency folders, build output, `.env*`, logs, and editor folders. Without a `.dockerignore`, the whole directory goes to the builder, slowing builds and risking secrets in layers. Do not ignore files that a `COPY` needs (for example `*.md` when a README is packaged).
 
 ---
 
@@ -339,9 +302,6 @@ Binding ports below 1024 needs `NET_BIND_SERVICE`; prefer an unprivileged port a
 
 ```bash
 docker run --rm -it --pid container:<target> --network container:<target> nicolaka/netshoot   # join the target's namespaces; works on any Docker Engine
-kubectl debug -it <pod> --image=nicolaka/netshoot --target=<container>   # Kubernetes equivalent (ephemeral container)
-docker debug <container>                                   # shell with tooling, no image changes (availability depends on your Docker distribution and plan)
-docker exec -it <container> sh                             # only if the image has a shell
 ```
 
 A debug build stage (`FROM builder AS debug`, `docker build --target debug`) is an option for local use; never deploy it. Distroless publishes `:debug` variants with a shell for troubleshooting.

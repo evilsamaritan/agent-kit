@@ -1,6 +1,6 @@
 # Engines
 
-How the patterns in this skill map onto common engines and web rendering libraries. These are mappings, not tutorials: each section names where the simulation, presentation, renderer, fixed step, scene lifecycle, leases, saves, and RNG live in that engine. API names change between engine versions; confirm them against the version in use. Mappings were written against: Unity 6, Godot 4.x (2D physics interpolation since 4.3, 3D since 4.4), Unreal Engine 5.x, current three.js, Babylon.js 8 and 9, PixiJS 8, and Phaser 3 and 4 (the scene lifecycle is shared; Phaser 4 replaces the renderer and filter system). Engines not listed (Bevy, MonoGame, Defold, Love2D, custom C++) follow the same mapping; see the last section.
+How the patterns in this skill map onto common engines and web rendering libraries. These are mappings, not tutorials: each section names where the simulation, presentation, renderer, fixed step, scene lifecycle, leases, saves, and RNG live in that engine. API names change between engine versions; confirm them against the version in use. Volatile facts (check date unknown: unverified): the mappings were written against: Unity 6, Godot 4.x (2D physics interpolation since 4.3, 3D since 4.4), Unreal Engine 5.x, current three.js, Babylon.js 8 and 9, PixiJS 8, and Phaser 3 and 4 (the scene lifecycle is shared; Phaser 4 replaces the renderer and filter system). Engines not listed (Bevy, MonoGame, Defold, Love2D, custom C++) follow the same mapping; see the last section.
 
 ## Contents
 

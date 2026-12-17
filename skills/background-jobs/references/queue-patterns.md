@@ -117,15 +117,7 @@ Pass a file path to Worker instead of an inline function to run in a child proce
 
 ### Monitoring
 
-BullMQ exposes job counts, queue metrics, and events programmatically:
-
-```typescript
-const counts = await queue.getJobCounts('active', 'waiting', 'completed', 'failed', 'delayed');
-// { active: 3, waiting: 12, completed: 450, failed: 2, delayed: 5 }
-
-// Bull Board (web UI) or custom Prometheus exporter
-// Key metrics: queue depth, processing time, error rate, worker utilization
-```
+Read job counts with `queue.getJobCounts(...)` and export them to the metrics system. Key metrics: queue depth, processing time, error rate, worker utilization.
 
 **Dashboard options:** Bull Board (OSS), Arena, Taskforce.sh (commercial)
 

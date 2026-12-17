@@ -1,7 +1,6 @@
 ---
 name: docker
 description: "Build and secure container images. Use for Dockerfiles, multi-stage builds, Compose, buildx, image signing, SBOM, health checks, or container debugging."
-user-invocable: true
 ---
 
 # Docker — Container Build & Runtime
@@ -10,13 +9,13 @@ Use the current supported release of every base image and tool. Tags in this ski
 
 ## Hard Rules
 
-- NEVER run containers as root in production — numeric `USER` (for example `65532`) or a `:nonroot` base tag
-- NEVER use `FROM image:latest` — pin a version tag, and a digest for production; pair digest pins with an update bot, or pinned bases silently stop getting security patches
-- NEVER put secrets in Dockerfile instructions, `ARG`, or `ENV` — use `--mount=type=secret` at build time and mounted files or a secret store at runtime
-- NEVER `COPY . .` before the dependency install — it busts the dependency layer
-- ALWAYS include a `.dockerignore` (`.git`, dependency folders, `.env*`, build output, secrets)
-- ALWAYS use exec-form `CMD`/`ENTRYPOINT` (JSON array) so the app is PID 1 and receives signals
-- ALWAYS lint Dockerfiles (`hadolint`) in CI
+- Do not run containers as root in production: a container escape would land as host root. Use a numeric `USER` (for example `65532`) or a `:nonroot` base tag
+- Do not use `FROM image:latest`: builds stop being reproducible. Pin a version tag, and a digest for production; pair digest pins with an update bot, or pinned bases silently stop getting security patches
+- Keep secrets out of Dockerfile instructions, `ARG`, and `ENV`: they stay readable in image history. Use `--mount=type=secret` at build time and mounted files or a secret store at runtime
+- Copy the lockfile and install dependencies before `COPY . .`: a source edit then does not invalidate the dependency layer
+- Include a `.dockerignore` (`.git`, dependency folders, `.env*`, build output, secrets) so they stay out of the build context and the layers
+- Use exec-form `CMD`/`ENTRYPOINT` (JSON array): the app becomes PID 1 and receives signals; shell form puts a shell there, which swallows `SIGTERM`
+- Lint Dockerfiles in CI (hadolint is one linter)
 
 ---
 
@@ -73,7 +72,6 @@ Buildx is the default builder. Use cache mounts for package caches, secret mount
 docker buildx build --platform linux/amd64,linux/arm64 -t registry.example.com/app:1.2.3 --push .
 docker buildx bake                       # all targets in docker-bake.hcl, in parallel
 TAG=1.2.3 docker buildx bake api         # HCL variables are overridden by environment variables
-docker buildx bake api --set api.tags=registry.example.com/api:1.2.3   # override target attributes
 ```
 
 `docker init` scaffolds a Dockerfile, Compose file, and `.dockerignore` for common languages; review the result against the rules above.
@@ -93,12 +91,8 @@ Controls, verification, and policy gates: `security` (supply chain). Pipeline wi
 
 | Anti-Pattern | Why It Fails | Correct Approach |
 |-------------|-------------|-----------------|
-| Running as root | Container escape lands as host root | Numeric `USER` or `:nonroot` base |
-| Shell-form `CMD` | A shell becomes PID 1 and swallows `SIGTERM`; slow, killed shutdowns | Exec-form `CMD` plus a signal handler or init |
-| `latest` or floating tags in production | Non-reproducible builds, surprise breakage | Version tag plus digest, updated by a bot |
 | Digest pins with no update path | Base image never gets security patches | Dependabot or Renovate bumps the digest |
 | Fat base images for static or runtime-only apps | Larger attack surface and size | `scratch`, distroless, or slim |
-| Secrets in `ARG`, `ENV`, or `COPY .env` | Visible in image history | Build secret mounts, runtime secret files |
 | One image, many services | Any change rebuilds and redeploys everything | One image per deployable |
 | Installing debug tools in the production image | Larger surface, drift from what runs | A namespace-joining debug container or `kubectl debug` |
 

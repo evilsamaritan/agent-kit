@@ -14,6 +14,7 @@ Vendor-neutral home for pipeline stages, caching, secrets, OIDC, and supply chai
 - [GitLab CI Example](#gitlab-ci-example)
 - [Supply Chain in CI](#supply-chain-in-ci)
 - [Pipeline Anti-Patterns](#pipeline-anti-patterns)
+- [Volatile facts](#volatile-facts)
 
 ---
 
@@ -52,7 +53,7 @@ Install from the lockfile and fail when it is out of date, so the job never reso
 | cargo | `cargo build --locked` |
 | go | `go build -mod=readonly` (default) |
 
-Order the validate stage cheap to expensive (lint, type-check, then tests, then build) and run the install once per job, restoring the download cache.
+Run the install once per job, restoring the download cache.
 
 ---
 
@@ -81,13 +82,9 @@ Cache the package manager's download cache (not `node_modules` or virtualenvs), 
 
 CI-backed caches (`type=gha`) are simpler but ephemeral and size-limited; registry caches persist across runners. `mode=max` includes intermediate stages. Dockerfile layer ordering: `docker`.
 
-### Rules
+### Cache hygiene
 
-- Key by lockfile hash, not branch name, so branches share caches; add a branch prefix only as a fallback tier.
-- Never share caches across OS, architecture, or runtime versions: put them in the key.
-- A restore is best-effort: a miss costs time, never correctness.
-- Never cache credentials. Restrict cache writes from untrusted (fork) builds.
-- Measure hit rate and investigate drops; do not set a fixed target.
+Cache-key and restore rules are in [SKILL.md](../SKILL.md#caching--what-to-cache). Never cache credentials, and restrict cache writes from untrusted (fork) builds.
 
 ---
 
@@ -120,7 +117,7 @@ The trust policy decides the security: restrict the subject claim to the reposit
 | Platform | How the job gets a token |
 |----------|--------------------------|
 | GitHub Actions | `permissions: id-token: write`; provider actions request the token |
-| GitLab CI | `id_tokens:` keyword with an `aud`; the old `CI_JOB_JWT` variables are removed |
+| GitLab CI | `id_tokens:` keyword with an `aud`; the legacy `CI_JOB_JWT` variables are superseded (see [Volatile facts](#volatile-facts)) |
 
 Package registries with trusted publishing (npm, PyPI, crates.io) use the same mechanism: see `release-engineering`.
 
@@ -128,14 +125,7 @@ Package registries with trusted publishing (npm, PyPI, crates.io) use the same m
 
 ## Branch and Trigger Strategy
 
-| Event | Pipeline | Publish / deploy |
-|-------|----------|------------------|
-| Pull request | Validate, test, build (no push) | None, or a preview environment |
-| Push to main | Full pipeline plus integration tests | Publish artifact; deploy to staging |
-| Tag (semver) or release workflow | Same artifact, promoted | Production through a gate |
-| Manual | Configurable | Any environment, with approval |
-
-Cancel superseded CI runs on the same ref. Serialize deploys per environment and never cancel one mid-flight.
+What each trigger runs and publishes: [SKILL.md](../SKILL.md#pr-vs-main-vs-release). A manual trigger runs any environment with approval. Cancel superseded CI runs on the same ref. Serialize deploys per environment and never cancel one mid-flight.
 
 ---
 
@@ -210,21 +200,24 @@ Controls and policy are owned by `security`; image details by `docker`. The pipe
 - **Scanning gates**: run SAST, dependency scanning, and secret scanning on every push, and DAST against a deployed review or staging environment; the pipeline fails on the severity threshold that `security` sets, and `security` owns triage and exceptions.
 - **Pinning**: pin actions, images, and tool versions; keep pins current with an update bot.
 
-SLSA v1.0 build track, in short: **L1** provenance exists; **L2** built on a hosted build platform with signed provenance; **L3** the build runs on a hardened platform where runs are isolated and the provenance cannot be forged by the build's own steps (on GitHub, a reusable-workflow build that callers cannot alter). Start at L2; claim a level only after verifying the provenance and the isolation.
+Build-provenance level targets: `security`. The pipeline's part: produce provenance on a hosted build platform, sign it, and publish it with the artifact; for the isolation the top level requires, build in a reusable workflow that callers cannot alter (GitHub).
 
 ---
 
 ## Pipeline Anti-Patterns
 
+The general list is in [SKILL.md](../SKILL.md#anti-patterns). Three more:
+
 | Anti-pattern | Problem | Fix |
 |-------------|---------|-----|
-| No caching | Slow builds | Cache dependencies and layers |
-| `latest` tag only | Cannot trace image to commit | SHA or semver tags; deploy by digest |
-| Secrets in YAML | Visible to anyone with repo access | Platform secret store or federation |
-| Long-lived cloud keys | A leaked key is lasting access | OIDC federation |
 | No concurrency control | Parallel deploys conflict | Cancel superseded CI runs; queue deploys |
-| Monolithic pipeline | Slow feedback, all-or-nothing | Parallel jobs, path or graph filters |
 | Rebuilding at deploy time | The deployed artifact was never tested | Deploy the CI-built digest |
 | No verify step after deploy | Broken release stays live | Smoke test and automatic rollback trigger |
-| Skipping validation on PRs | Errors caught late | Validate every PR |
-| No SBOM or signing | Cannot verify what was deployed | Generate, sign, verify |
+
+---
+
+## Volatile facts
+
+Unverified: the source text carried no date.
+
+- GitLab: the legacy `CI_JOB_JWT` variables are removed in favor of `id_tokens`.

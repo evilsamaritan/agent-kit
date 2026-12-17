@@ -1,5 +1,21 @@
 # Animation & Motion
 
+## Contents
+
+- [Animation Decision Tree](#animation-decision-tree)
+- [CSS Transitions](#css-transitions)
+- [@keyframes](#keyframes)
+- [@starting-style (Entry Animations)](#starting-style-entry-animations)
+- [Scroll-Driven Animations](#scroll-driven-animations)
+- [View Transitions](#view-transitions)
+- [CSS animation-composition](#css-animation-composition)
+- [Web Animations API (WAAPI)](#web-animations-api-waapi)
+- [When a library earns its weight](#when-a-library-earns-its-weight)
+- [Accessibility: prefers-reduced-motion](#accessibility-prefers-reduced-motion)
+- [Performance Rules](#performance-rules)
+- [Anti-Patterns](#anti-patterns)
+- [Sources](#sources)
+
 ## Animation Decision Tree
 
 ```
@@ -222,24 +238,9 @@ Not supported in every stable browser (see [modern-css.md](modern-css.md#browser
 
 ## View Transitions
 
-Animate between DOM states or page navigations with a cross-fade by default. This section owns the CSS syntax. The JavaScript API (lifecycle promises, transition types, skipping, framework integration) → `web`.
+Animate between DOM states or page navigations with a cross-fade by default. This section owns the CSS syntax: pseudo-elements, names, classes, the cross-document opt-in. The JavaScript API (`document.startViewTransition`, `types`, `finished`, skipping, scoped transitions, feature detection) → `web` ([browser-apis.md](../../web/references/browser-apis.md#view-transitions-api)).
 
 ### Same-Document Transitions
-
-Wrap DOM mutations in `document.startViewTransition()`:
-
-```js
-async function navigateTo(newContent) {
-  if (!document.startViewTransition) {
-    // Fallback for unsupported browsers
-    updateDOM(newContent);
-    return;
-  }
-
-  const transition = document.startViewTransition(() => updateDOM(newContent));
-  await transition.finished;
-}
-```
 
 The default is a cross-fade. Override with CSS pseudo-elements:
 
@@ -276,7 +277,15 @@ Assign `view-transition-name` to elements that should animate individually (not 
 
 Named elements get their own `::view-transition-old(hero)` / `::view-transition-new(hero)` pseudo-elements, enabling FLIP-style transitions between pages.
 
-**Important:** `view-transition-name` must be unique per document. Do not assign the same name to multiple elements.
+**Important:** `view-transition-name` must be unique per document. Do not assign the same name to multiple elements; set names dynamically when a list needs them.
+
+### Level 2 additions
+
+These ship unevenly; treat them as progressive enhancement.
+
+- `view-transition-class`: style a group of snapshots without individual names
+- `view-transition-name: match-element`: names generated from element identity
+- `:active-view-transition`: selector active only during a view transition
 
 ### Cross-Document Transitions (MPA)
 
@@ -399,7 +408,7 @@ Before adopting one, check its current maintenance, license, bundle cost, and fr
 
 ## Accessibility: prefers-reduced-motion
 
-**Non-negotiable.** Users enable reduced motion for vestibular disorders, epilepsy, cognitive load, or personal preference. Ignoring this is an accessibility violation.
+Users enable reduced motion for vestibular disorders, seizure risk, cognitive load, or personal preference. Handle it per animation.
 
 ### Per-Animation Pattern (primary)
 
@@ -505,15 +514,10 @@ Hints the browser to promote an element to its own compositor layer before anima
 
 | Anti-Pattern | Problem | Fix |
 |-------------|---------|-----|
-| Animating `width`, `height`, `top`, `left` | Triggers layout and paint, causes jank | Use `transform: translate/scale` |
-| No `prefers-reduced-motion` handling | Accessibility violation; can cause harm | Handle it per animation (see above) |
 | JS animation for CSS-achievable effects | JS animates on main thread; CSS can use GPU compositor | Use CSS transitions/keyframes for simple state changes |
-| `will-change` on everything | Wastes GPU memory, can degrade performance | Apply only to elements about to animate, remove after |
 | Auto-playing looping animations | Cognitive load, distraction, battery drain | Pause by default; play on user interaction or viewport entry |
 | `setTimeout` / `setInterval` for animation | Imprecise timing, misses frame budget | Use `requestAnimationFrame` or CSS |
 | Animating too many elements simultaneously | Frame drops, especially on mobile | Virtual windows, stagger, limit concurrent animations |
-| `view-transition-name` collision | Two elements with same name breaks the transition | Assign unique names; use JS to set dynamically if needed |
-| Library animation without a `prefers-reduced-motion` check | Many libraries do not honor it automatically | Check `matchMedia` and skip or reduce animations |
 | Leaving `will-change` on after animation | Permanent GPU layer promotion wastes memory | Remove `will-change` after animation completes |
 
 ---

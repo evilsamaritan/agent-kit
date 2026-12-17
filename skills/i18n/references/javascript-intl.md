@@ -74,7 +74,7 @@ Styles: `long`, `short` (the default), `narrow`, `digital`. Per-unit overrides: 
 
 ## Temporal
 
-Temporal replaces `Date` with immutable, time-zone-aware types. MDN does not list it as Baseline: Chrome (144) and Firefox (139) ship it, while Safari offers it only in Technology Preview. Feature-detect (`'Temporal' in globalThis`) or use a polyfill (`@js-temporal/polyfill`, `temporal-polyfill`) until every target ships it.
+Temporal replaces `Date` with immutable, time-zone-aware types. Volatile facts (unverified: no check date; re-check on MDN): MDN does not list it as Baseline: Chrome (144) and Firefox (139) ship it, while Safari offers it only in Technology Preview. Feature-detect (`'Temporal' in globalThis`) or use a polyfill (`@js-temporal/polyfill`, `temporal-polyfill`) until every target ships it.
 
 `Intl.DateTimeFormat.prototype.format()` does not accept `Temporal.ZonedDateTime` (it throws a `TypeError`). Use the object's own formatter, or format an instant with an explicit zone:
 

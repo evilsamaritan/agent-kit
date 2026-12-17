@@ -9,6 +9,8 @@ Severity model (defined here once; `SKILL.md` uses the same words):
 
 If the framework renames layers (for example `_app` and `_pages` in Next.js), substitute the renamed directories in the commands below. If Steiger or an ESLint boundary rule is configured, run it first and use the greps as a cross-check.
 
+The `from` patterns below miss side-effect imports (`import './x'`), lazy imports (`import('...')`), and `require(`; add those forms to each pattern, and anchor a layer name to a path segment (`/entities/`) so `next/app/` does not match `app/`. A cross-slice hit inside the file's own slice (an alias import of the same slice) is not a violation. Run each pattern first against a file you know imports from that layer: a pattern that cannot find it proves nothing.
+
 ---
 
 ## Phase 1: Verify layer structure

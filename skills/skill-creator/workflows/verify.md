@@ -22,44 +22,11 @@ Collect all data needed for checks:
 2. **Parse frontmatter** — extract name, description, allowed-tools, etc.
 3. **Count lines** — SKILL.md line count (excluding frontmatter)
 4. **List workflows/** and **references/**
-5. **Kit only: check packaging** — the Claude, Codex, and Kimi manifests expose `skills/`
+5. **Kit only: check packaging** — the Claude and Codex manifests expose `skills/`
 
 ## Step 4: Select Checks for the Scope
 
-For a new skill or an explicitly requested full audit, use all checklist categories below. For a focused improvement, check metadata, links, changed behavior, and directly affected dependencies; do not load unrelated references solely to fill a report.
-
-**Category A: Frontmatter (12 checks)**
-- Parse frontmatter YAML
-- Validate name format, description quality, field validity
-- Check description starts with verb, includes trigger phrases
-
-**Category B: Structure (14 checks)**
-- Verify SKILL.md exists and stays within the ~550-line ceiling
-- Check files are properly organized (workflows/ for procedures, references/ for docs)
-- Verify progressive disclosure — SKILL.md is entry point, details in sub-files
-- Verify instruction tone matches content type
-- Verify content placement (procedures in workflows/, knowledge in references/)
-- Check that broad knowledge skills have a Related Knowledge section
-- Check language/framework knowledge skills follow uniform structure
-- Check framework-specific content is in separate reference files
-
-**Category C: Content Quality (14 checks)**
-- Scan for filler phrases
-- Check code examples use real patterns
-- Verify workflow steps are numbered
-- Check decision points are explicit
-- Verify error handling for skills with `## Commands` section
-- Check SKILL.md is technology-agnostic (no vendor lock-in)
-- Check tool/vendor comparisons lead with decision trees
-
-**Category D: Anti-Patterns (7 checks)**
-- Scan for TODO/FIXME markers
-- Check for time-sensitive content
-- Detect duplicate content between SKILL.md and sub-files
-- Flag thin wrappers
-
-**Category E: Deployment (1 check, kit only)**
-- Verify the skill is exposed by the Claude, Codex, and Kimi plugin packages
+For a new skill or an explicitly requested full audit, run every category of the checklist: frontmatter, structure, content quality, anti-patterns, and deployment (deployment only in the kit). For a focused improvement, check metadata, links, changed behavior, and directly affected dependencies; do not load unrelated references solely to fill a report.
 
 ## Step 5: Generate Report
 
@@ -79,7 +46,7 @@ Default to a compact report: the failing checks with ID, severity, and fix, plus
 |----|----------|--------|-------------|
 | A1 | CRITICAL | PASS   | name field exists |
 | A2 | CRITICAL | FAIL   | name doesn't match directory |
-| ... all 48 checks in one table ... |
+| ... every checklist row, in one table ... |
 
 ### Summary
 
@@ -94,7 +61,7 @@ Default to a compact report: the failing checks with ID, severity, and fix, plus
 ```
 
 **Full-audit rules:**
-- One row per check, in order A1-A12, B1-B13, B15, C1-C14, D1-D7, E1
+- One row per check, in the checklist's order
 - PASS checks: short description (3-8 words)
 - FAIL checks: describe what's wrong
 - N/A checks (e.g. C5 for skills without `## Commands`): mark as PASS with "N/A" in description

@@ -5,7 +5,7 @@ Incrementally migrate an existing codebase to FSD, **pages first**. Split the co
 Principles:
 - **Start in the page.** Code used by one page moves into that page.
 - **Extract on second use**, and only when it is the same knowledge (not merely similar-looking code). `entities/` and `features/` are optional layers.
-- **Keep a store and the operations that keep its invariants together** in the slice that owns it. A feature orchestrates a user flow by calling those operations; it does not take over writing the state.
+- **A store lives in the slice that owns it.** A feature orchestrates a user flow through that slice's operations (`frontend`: state ownership).
 - Use the IDE or language-server move/rename (or a codemod) to rewrite imports, then re-run the review checks (`workflows/review.md`, Phases 2-4). Do not hand-roll bulk text replacement.
 
 ---
@@ -27,7 +27,7 @@ Build a mapping table of what each directory becomes:
 | `components/UserCard` (one page) | `pages/<name>/ui/` | Single-page code stays in the page |
 | `components/UserCard` (several pages) | `entities/user/ui/` | Extract on second use |
 | `utils/` | `shared/lib/` (or into the page that uses it) | Pure utilities |
-| `store/` | the owning page or entity `model/` | Store plus its operations stay together |
+| `store/` | the owning page or entity `model/` | Store stays with its owner |
 
 If a placement is unclear, use the placement tree in `SKILL.md`. When the framework reserves `app/` or `pages/`, use the renamed layers from `references/framework-integration.md`.
 

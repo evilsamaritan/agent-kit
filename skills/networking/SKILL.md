@@ -1,7 +1,6 @@
 ---
 name: networking
 description: "Design or review network infrastructure. Use for DNS, CDN edge, TLS and certificate lifecycle, mTLS, load balancers, reverse proxies, service mesh, and firewall or segmentation rules."
-user-invocable: true
 ---
 
 # Networking
@@ -44,7 +43,7 @@ Certificate for ...
 └── Internal HTTPS tool → private CA, automated
 ```
 
-Public CAs are removing the client-authentication usage from certificates; do not use public-CA certificates for client auth. Design for automated renewal: public certificate lifetimes keep shrinking (limits in the volatile reference), so any manual step eventually breaks.
+Public CAs are removing the client-authentication usage from certificates; do not use public-CA certificates for client auth. Dates: [Volatile Facts](references/networking-patterns.md#volatile-facts). Design for automated renewal: public certificate lifetimes keep shrinking (limits in the volatile reference), so any manual step eventually breaks.
 
 ### Do I need a service mesh?
 

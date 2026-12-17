@@ -1,6 +1,6 @@
 # Organization: Where Code Lives
 
-Use this reference when deciding where a new declaration or file goes, when a file or folder has grown, when reviewing the places a change wrote into, or when auditing a tree. It owns the physical side of core rule 7: packages, folders, files, the declarations inside them. Which unit owns a behavior is in [units.md](units.md) and [variation.md](variation.md), what things are called in [names.md](names.md), and boundaries between modules in `architecture`.
+Use this reference when deciding where a new declaration or file goes, when a file or folder has grown, when reviewing the places a change wrote into, or when auditing a tree. It owns the physical side of the one-concept-per-container [core rule](../SKILL.md#core-rules): packages, folders, files, the declarations inside them. Which unit owns a behavior is in [units.md](units.md) and [variation.md](variation.md), what things are called in [names.md](names.md), and boundaries between modules in `architecture`.
 
 Trees use generic names; the structures hold in any language.
 
@@ -14,6 +14,7 @@ Trees use generic names; the structures hold in any language.
 - [Start flat, split on meaning](#start-flat-split-on-meaning)
 - [Shared code](#shared-code)
 - [Entry points](#entry-points)
+- [Where a new declaration goes](#where-a-new-declaration-goes)
 - [Container check](#container-check)
 - [How far a change restructures](#how-far-a-change-restructures)
 - [Smell catalog](#smell-catalog)
@@ -129,6 +130,19 @@ A methodology's domain-free layer (such as a shared layer for UI primitives and 
 
 A folder that is a boundary has one entry point; consumers import through it and never reach past it. An entry file that only re-exports at every level is a middle man: it adds a hop without hiding anything. The JavaScript barrel rule is in `frontend`.
 
+## Where a new declaration goes
+
+```text
+Does it describe a concept that already has a home (even if another concept is the one using it)?
+├─ yes, a role with its own reason to change or dependencies → a role file beside that concept's root
+├─ yes, otherwise → that concept's file; if that file already mixes concepts, a new file for this concept beside it
+Is it a new concept with siblings in a folder (same feature, same family)?
+├─ yes → a new file named after the concept in that folder
+Is it a general mechanism, free of the rules of the concepts that use it?
+├─ yes → a concept of its own, named for what it is, however few its users
+└─ no  → a new file for the concept, beside the concept that uses it, never inside that concept's file
+```
+
 ## Container check
 
 The single list of questions for G2 (after each portion you write) and G4 (reviewing a change). Compute the answers from the code each time; the evidence goes into the working notes (G2), the report (G3), or the review (G4).
@@ -150,7 +164,7 @@ A throwaway command or script that speeds this up during the work is fine; it is
 5. Did a declaration land at its consumer instead of its concept?
 6. Did the change leave a concept's old home empty, or holding a stray declaration?
 
-A "yes" in code you are writing: restructure first as a separate behavior-preserving step ([refactoring.md](refactoring.md)), within the bounds below, then continue. In a review: a blocker when the violation is in what the change adds or in a declaration it extends; a note otherwise.
+A "yes" in code you are writing: restructure first as a separate behavior-preserving step ([moves.md](moves.md)), within the bounds below, then continue. In a review: a blocker when the violation is in what the change adds or in a declaration it extends; a note otherwise.
 
 ## How far a change restructures
 

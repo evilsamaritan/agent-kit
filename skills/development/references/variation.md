@@ -133,7 +133,7 @@ function loadReport(id: string, opts: { withCache?: boolean; silent?: boolean; l
 function loadReport(id: string, deps: { fetch: FetchReport; onError: (e: Error) => void }) { /* ... */ }
 ```
 
-Cost: callers must choose. Give them a default value, not a default branch.
+Cost: callers must choose. Give them a default value, not a default branch; a default that performs I/O is built at the composition root ([units](units.md#pass-dependencies-in)).
 
 ### 4. Cross-cutting behavior at every call site versus one decorator
 

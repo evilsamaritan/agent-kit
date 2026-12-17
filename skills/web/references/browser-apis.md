@@ -262,40 +262,11 @@ document.startViewTransition({
 
 ### Cross-Document Transitions (MPA)
 
-```css
-/* Opt in via CSS — no JavaScript needed */
-@view-transition {
-  navigation: auto;
-}
+Opt in, name elements, and style the transition entirely in CSS (`@view-transition`, `view-transition-name`, `view-transition-class`, `match-element`, `:active-view-transition`): [animation.md](../../css/references/animation.md#view-transitions). No JavaScript is needed; pair it with Speculation Rules for instant multi-page navigations.
 
-/* Name elements for targeted transitions */
-.card { view-transition-name: card-1; }
+### Scoped transitions
 
-/* Auto-naming — browser generates names from element identity */
-.card { view-transition-name: match-element; }
-
-/* Group snapshots with shared class for bulk styling */
-.card { view-transition-class: card; }
-
-/* Customize transition animations */
-::view-transition-old(root) { animation: fade-out 0.3s; }
-::view-transition-new(root) { animation: fade-in 0.3s; }
-
-/* Conditional styling based on active transition */
-:active-view-transition {
-  /* styles applied only during a view transition */
-}
-```
-
-### Level 2 Features
-
-Same-document transitions are the broadly available core (Baseline since Firefox 144 in October 2025, after Chrome and Safari 18). The Level 2 additions ship unevenly, so treat them as progressive enhancement.
-
-- **`view-transition-class`**: style groups of snapshots without individual names
-- **`view-transition-name: match-element`**: auto-naming based on element identity
-- **`:active-view-transition`**: selector active during transitions
-- **Scoped transitions** (experimental, Chromium only so far): `element.startViewTransition()` for subtree transitions
-- Cross-document transitions pair with Speculation Rules for instant multi-page navigations
+`element.startViewTransition()` runs a transition on a subtree. Experimental, Chromium only so far; treat it as progressive enhancement. Same-document transitions are the broadly available core (Baseline since Firefox 144 in October 2025, after Chrome and Safari 18).
 
 Honor `prefers-reduced-motion` by shortening or disabling the animations.
 

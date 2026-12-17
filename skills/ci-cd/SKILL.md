@@ -1,7 +1,6 @@
 ---
 name: ci-cd
-description: "Build or review delivery pipelines. Use for GitHub Actions, GitLab CI, build caches, matrix jobs, monorepos, artifacts, and CI secrets."
-user-invocable: true
+description: "Build or review delivery pipelines. Use for GitHub Actions, GitLab CI, build caches, matrix jobs, monorepos, artifacts, and CI secrets. Not for versioning, rollout, or rollback strategy (release-engineering)."
 ---
 
 # CI/CD Pipelines
@@ -98,7 +97,7 @@ Don't run the release pipeline on every push. Don't run e2e on every PR unless t
 - **Prefer OIDC federation over stored cloud keys** and long-lived registry tokens.
 - **Never interpolate untrusted event fields into shell** (PR title, branch name, issue body); pass them via environment variables. Avoid `pull_request_target` with a checkout of PR code.
 - **Scope tokens minimally** — explicit per-job permissions; the default is too broad.
-- **Pin third-party actions and images** by full SHA or digest, and keep pins current with an update bot.
+- **Pin third-party actions and images** by full SHA or digest, and keep pins current with an update bot. Pin first-party actions too when the organization enforces it ([github-actions.md](references/github-actions.md#action-pinning)).
 - **Install with a frozen lockfile** so CI builds exactly what was reviewed.
 - **Wire scanning as gates, policy stays in `security`**: SAST on every push, dependency and secret scanning on every push, DAST against a deployed review or staging environment; see [pipeline-patterns.md](references/pipeline-patterns.md#supply-chain-in-ci).
 - **Never print secrets.** Mask at the runner level and scrub custom logging.
@@ -115,11 +114,9 @@ Don't run the release pipeline on every push. Don't run e2e on every PR unless t
 
 ## Context adaptation
 
-**Implementer:** start with the simplest linear pipeline; add caching and parallelism when wall-clock hurts.
-
 **Reviewer:** check token scopes, unpinned actions, untrusted input in scripts, missing PR-vs-main distinction, cache keys.
 
-**Operator:** pipeline breakage is on-call; set a duration and flake target and track it like a service.
+**Implementer:** start with the simplest linear pipeline; add caching and parallelism when wall-clock hurts.
 
 ## Anti-patterns
 

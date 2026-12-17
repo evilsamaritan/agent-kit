@@ -11,35 +11,27 @@
 
 ## Good Patterns
 
+The core rules (docs-as-code, running examples, explicit defaults, generated reference, the anti-patterns of aspirational and stale docs) are in [SKILL.md](../SKILL.md). This table adds the rest.
+
 | Pattern | Description | When to Use |
 |---------|-------------|-------------|
-| Docs-as-code | Docs in same repo, reviewed in same PR | Always |
 | Single source of truth | One canonical location per fact | When info is duplicated |
 | Progressive disclosure | Overview first, details on demand | Long documents, complex systems |
-| Copy-paste ready | Examples work as-is (except secrets) | Code examples, commands |
-| Generated docs | Auto-generate from source (spec, doc comments) | API reference, library docs |
 | Versioned docs | Docs match the code version they describe | Libraries with multiple versions |
-| Linked not copied | Link to source of truth instead of copying | Cross-referencing between docs |
 | Owned docs | Every document has a clear owner or team | Always -- unowned docs rot |
-| Tested docs | Links, examples, and commands verified in CI | Projects with CI pipelines |
-| Explicit defaults | State default values and assumptions, never imply | Configuration, API parameters |
 
 ## Anti-Patterns
 
 | Anti-Pattern | Problem | Fix |
 |-------------|---------|-----|
 | Tribal knowledge | Undocumented decisions and processes | Record decisions (ADR) and operational steps (runbook) |
-| Copy-paste drift | Same info in multiple places diverges | Single source of truth with links |
 | Outdated screenshots | Images go stale faster than text | Diagram-as-code (`diagrams` skill) or images generated in CI |
 | Wall of text | Unstructured prose is unscannable | Headers, tables, code blocks |
-| Aspirational docs | Describes desired state, not actual | Document current reality, note planned changes |
 | Version-locked examples | Examples break with updates | Test examples in CI or mark versions explicitly |
 | Jargon without definition | New readers cannot follow | Define terms on first use or add glossary |
 | Empty template sections | Placeholder sections with no content | Remove sections that do not apply |
 | Orphaned docs | Docs exist but nothing links to them | Add to navigation, TOC, or delete |
 | Unowned docs | No person or team responsible for accuracy | Assign ownership per document or section |
-| Write-once docs | Created at launch, never updated | Review docs in same PR as code changes |
-| Mixed Diataxis types | Tutorial that stops for reference tables | Split into separate documents by type |
 
 ---
 

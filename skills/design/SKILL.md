@@ -1,7 +1,6 @@
 ---
 name: design
 description: "Design or review UX and interaction: user journeys, information architecture, forms, empty/error/loading states, onboarding, dashboards, cognitive load, design-system governance. Not markup or CSS (html, css), not WCAG conformance (accessibility), not touch and platform conventions (mobile)."
-user-invocable: true
 ---
 
 # UX and Interaction Design

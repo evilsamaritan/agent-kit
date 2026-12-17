@@ -106,6 +106,6 @@ For skills with multiple independent procedures: each procedure is a separate fi
 
 ## Step 9: Verify Access
 
-Verify the source exists in the mode's directory (`test -f <skill-dir>/SKILL.md`). In the kit, the Claude, Codex, and Kimi manifests already expose `skills/`, so no mirror is needed; in a project, the host discovers its own project skill directory.
+Verify the source exists in the mode's directory (`test -f <skill-dir>/SKILL.md`). In the kit, the Claude and Codex manifests already expose `skills/`, so no mirror is needed; in a project, the host discovers its own project skill directory.
 
 After creation, chain to Flow 2 automatically and fix any safe in-scope issues before reporting completion.

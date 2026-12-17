@@ -2,7 +2,7 @@
 
 How the SKILL.md patterns map onto iOS, UIKit, and SwiftUI.
 
-> **Volatile.** Background execution budgets, permission prompts, App Review Guidelines, privacy-manifest rules, and SDK submission requirements change with each iOS release. Rules tied to a named iOS version or date were checked against Apple documentation; for a newer release or a policy question, read the current Apple developer documentation and App Review Guidelines before relying on them.
+> **Volatile (check date unknown: unverified).** Background execution budgets, permission prompts, App Review Guidelines, privacy-manifest rules, and SDK submission requirements change with each iOS release. Rules tied to a named iOS version or date were checked against Apple documentation; for a newer release or a policy question, read the current Apple developer documentation and App Review Guidelines before relying on them.
 
 ## Contents
 
@@ -139,7 +139,7 @@ Specific modes (audio, navigation, VoIP calls, Bluetooth) → the matching backg
 - Archive and upload dSYMs for every build to the crash reporter; MetricKit and Xcode Organizer provide crash, hang, and energy reports.
 - Downloaded code that changes app features is limited by the App Review Guidelines (around section 2.5.2) and the developer license terms; over-the-air script updates must stay within them. Guideline 2.5.2 bars downloading or executing code that introduces or changes the app's features or functionality.
 - Privacy manifests (`PrivacyInfo.xcprivacy`), required-reason API declarations, privacy nutrition labels, and signatures for listed third-party SDKs are submission requirements. Since May 1, 2024, uploads must include approved reasons for the listed required-reason APIs used by the app and its third-party SDKs.
-- Submissions must be built with a recent Xcode and SDK, raised yearly. Since April 28, 2026, uploads must use Xcode 26 or later with the iOS 26 SDK (or the matching 26 SDK for other platforms).
+- Submissions must be built with a recent Xcode and SDK, raised yearly. As of April 28, 2026, uploads had to use Xcode 26 or later with the iOS 26 SDK (or the matching 26 SDK for other platforms); verify the current minimum in App Store Connect.
 
 ## Testing commands
 

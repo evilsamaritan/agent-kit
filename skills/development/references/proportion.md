@@ -1,6 +1,6 @@
 # Proportion: How Much Change a Change Deserves
 
-Use this reference when adding behavior to existing code, fixing a bug that may be a symptom, or deciding whether to restructure before changing. The default failure is the bolt-on change: look at what exists, attach the new behavior at the nearest point, move on. How to restructure, once decided, is in [refactoring.md](refactoring.md).
+Use this reference when adding behavior to existing code, fixing a bug that may be a symptom, or deciding whether to restructure before changing. The default failure is the bolt-on change: look at what exists, attach the new behavior at the nearest point, move on. How to restructure, once decided, is in [moves.md](moves.md).
 
 ## Contents
 
@@ -10,6 +10,7 @@ Use this reference when adding behavior to existing code, fixing a bug that may 
 - [Weighing proportion](#weighing-proportion)
 - [Fix or cause](#fix-or-cause)
 - [Signs of a workaround](#signs-of-a-workaround)
+- [Marking a kept limit or decision](#marking-a-kept-limit-or-decision)
 - [Presenting options](#presenting-options)
 
 ## Read the structure that exists
@@ -41,7 +42,7 @@ The proportion table in SKILL.md ("Proportion") gives the response for each situ
 | Crosses a contract or boundary | another module's public surface, state ownership, a persisted or wire format, or a hard-to-reverse choice changes |
 | Repeats a fix | the same kind of patch has been applied before, here or in a sibling; find the cause with [root-cause-analysis.md](../../architecture/references/root-cause-analysis.md) |
 
-"Make the change easy, then make the easy change" describes local restructuring ([refactoring.md](refactoring.md)), within [how far a change restructures](organization.md#how-far-a-change-restructures). Crossing a contract or boundary needs the options below; fitting or preparing a local change does not.
+"Make the change easy, then make the easy change" describes local restructuring ([moves.md](moves.md)), within [how far a change restructures](organization.md#how-far-a-change-restructures). Crossing a contract or boundary needs the options below; fitting or preparing a local change does not.
 
 ## Weighing proportion
 
@@ -81,7 +82,11 @@ A change is probably covering a hole rather than fixing it when it adds:
 - a new mechanism parallel to an existing one;
 - a comment explaining why this case is different.
 
-Any one of these is a prompt to look again, not proof. An honest workaround is isolated, named as one, and has a removal condition.
+Any one of these is a prompt to look again, not proof. An honest workaround is isolated, named as one, and has a removal condition ([marking](#marking-a-kept-limit-or-decision)).
+
+## Marking a kept limit or decision
+
+When code keeps a limit, a workaround or a design that a later pass would reopen without knowing why, mark it where it applies, with the trigger that ends it: `in-memory limiter, per process; move to a shared store when a second instance runs`. Use the project's form for temporary code; when its comment rules do not admit a comment, put the mark in its decision record. A later pass reopens a marked choice only with evidence the mark did not have, or when the trigger is met.
 
 ## Presenting options
 

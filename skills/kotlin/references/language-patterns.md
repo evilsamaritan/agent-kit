@@ -5,10 +5,7 @@
 - [DSL Builders](#dsl-builders)
 - [Delegation](#delegation)
 - [Contracts](#contracts)
-- [Scope Functions in Depth](#scope-functions-in-depth)
 - [Sealed Hierarchies](#sealed-hierarchies)
-- [Extension Functions](#extension-functions)
-- [Idiomatic Kotlin](#idiomatic-kotlin)
 - [Version-dependent features](#version-dependent-features)
 
 ---
@@ -16,44 +13,12 @@
 ## DSL Builders
 
 ```kotlin
-// Type-safe builder with @DslMarker to prevent scope leaking
 @DslMarker
-annotation class HtmlDsl
+annotation class ServerDsl
 
-@HtmlDsl
-class HTML {
-    private val children = mutableListOf<Element>()
-
-    fun head(init: Head.() -> Unit) { children.add(Head().apply(init)) }
-    fun body(init: Body.() -> Unit) { children.add(Body().apply(init)) }
-
-    override fun toString() = "<html>${children.joinToString("")}</html>"
-}
-
-@HtmlDsl
-class Body {
-    private val children = mutableListOf<Element>()
-    fun div(init: Div.() -> Unit) { children.add(Div().apply(init)) }
-    fun p(text: String) { children.add(Text(text)) }
-}
-
-fun html(init: HTML.() -> Unit): HTML = HTML().apply(init)
-
-// Usage — reads like markup
-val page = html {
-    head { title("My Page") }
-    body {
-        div {
-            p("Hello, World!")
-        }
-        // head { } // Compile error — @DslMarker prevents scope leak
-    }
-}
-
-// Configuration DSL — common in Ktor, Exposed, Gradle
+@ServerDsl
 class ServerConfig {
     var port: Int = 8080
-    var host: String = "0.0.0.0"
     private val routes = mutableListOf<Route>()
 
     fun routing(init: RoutingBuilder.() -> Unit) {
@@ -61,23 +26,18 @@ class ServerConfig {
     }
 }
 
-fun server(init: ServerConfig.() -> Unit): Server {
-    val config = ServerConfig().apply(init)
-    return Server(config)
-}
+fun server(init: ServerConfig.() -> Unit): Server = Server(ServerConfig().apply(init))
 
-// Usage
 val app = server {
     port = 3000
     routing {
         get("/health") { respond("OK") }
-        post("/users") { createUser(request) }
     }
 }
 ```
 
 **Builder pattern key ingredients:**
-1. `@DslMarker` annotation — prevents implicit access to outer scopes
+1. `@DslMarker` annotation on every builder class, `RoutingBuilder` included — then inside `routing { }`, `port = 1` (a member of the outer builder) stops compiling; a builder left unannotated lets outer members leak in
 2. Receiver lambda (`T.() -> Unit`) — `this` refers to builder
 3. `apply` — configure and return the builder
 4. Infix functions — `"name" to "value"` for map-like DSLs
@@ -176,52 +136,6 @@ timed {
 
 ---
 
-## Scope Functions in Depth
-
-```kotlin
-// let — null-safe chains, transform values
-val length = name?.let { it.trim() }?.let { it.length } ?: 0
-
-// Naming convention in let chains
-val result = fetchUser()?.let { user ->
-    fetchOrders(user.id)?.let { orders ->
-        buildReport(user, orders)
-    }
-}
-// Better: decompose into functions instead of nesting let
-
-// run — object configuration + compute result
-val connection = database.run {
-    setAutoCommit(false)
-    setTransactionIsolation(SERIALIZABLE)
-    createConnection()  // returns Connection
-}
-
-// with — group calls on non-null object (no null safety)
-val details = with(user) {
-    """
-    Name: $name
-    Email: $email
-    Role: ${role.displayName}
-    """.trimIndent()
-}
-
-// apply — configure object, return object itself
-val request = Request().apply {
-    url = "https://api.example.com"
-    method = "POST"
-    headers["Content-Type"] = "application/json"
-    body = payload
-}
-
-// also — side effects, debugging, validation
-val user = createUser(params)
-    .also { logger.info("Created user: ${it.id}") }
-    .also { metrics.increment("users.created") }
-    .also { require(it.isValid()) { "Invalid user state" } }
-```
-
----
 
 ## Sealed Hierarchies
 
@@ -291,79 +205,11 @@ sealed interface AppError {
 
 ---
 
-## Extension Functions
 
-```kotlin
-// Add functionality without inheritance
-fun String.toSlug(): String =
-    lowercase()
-        .replace(Regex("[^a-z0-9\\s-]"), "")
-        .replace(Regex("\\s+"), "-")
-        .trim('-')
-
-// Extension on nullable type
-fun String?.orDash(): String = this?.takeIf { it.isNotBlank() } ?: "-"
-
-// Extension properties
-val String.wordCount: Int
-    get() = split(Regex("\\s+")).filter { it.isNotEmpty() }.size
-
-// Scoped extensions — only available in specific context
-class Database {
-    fun String.asColumn(): Column = Column(this)
-
-    fun createTable(name: String, init: TableBuilder.() -> Unit) {
-        // "id".asColumn() works here but not outside Database
-    }
-}
-```
-
----
-
-## Idiomatic Kotlin
-
-```kotlin
-// Destructuring
-val (name, age) = user                           // data class
-val (key, value) = mapEntry                      // Map.Entry
-for ((index, item) in list.withIndex()) { }      // indexed iteration
-
-// Collection operations — prefer functional over imperative
-val activeAdmins = users
-    .filter { it.isActive }
-    .filter { Role.ADMIN in it.roles }
-    .sortedByDescending { it.lastLogin }
-    .take(10)
-
-// groupBy + mapValues for aggregation
-val byDepartment: Map<Dept, List<String>> = employees
-    .groupBy({ it.department }, { it.name })
-
-// buildList / buildMap / buildString
-val items = buildList {
-    add("always")
-    if (condition) add("conditional")
-    addAll(dynamicItems)
-}
-
-// require / check / error — stdlib preconditions
-fun transfer(amount: Int, from: Account, to: Account) {
-    require(amount > 0) { "Amount must be positive: $amount" }
-    check(from.balance >= amount) { "Insufficient funds" }
-    // ...
-}
-
-// use — auto-close resources (like try-with-resources)
-File("data.txt").bufferedReader().use { reader ->
-    reader.lineSequence().forEach { process(it) }
-}
-```
-
----
 
 ## Version-dependent features
 
-Check the project's Kotlin version before using these.
+Check the project's Kotlin version before using these. Unverified: this table carries no source or check date; confirm each row against the release notes of the project's Kotlin version.
 
 | Feature | Availability |
 |---------|--------------|

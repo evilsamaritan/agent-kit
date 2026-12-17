@@ -255,7 +255,7 @@ Never echo the submitted value: it can be a password, a token, or personal data,
 
 ## Rate-Limit Headers
 
-The IETF `RateLimit` and `RateLimit-Policy` fields (draft-ietf-httpapi-ratelimit-headers, Structured Fields syntax) are an Internet-Draft, not an RFC (draft 11, May 2026). In practice:
+The IETF `RateLimit` and `RateLimit-Policy` fields (draft-ietf-httpapi-ratelimit-headers, Structured Fields syntax) are an Internet-Draft, not an RFC (draft 11 as of May 2026; verify the current status). In practice:
 
 - `429` + `Retry-After` is the stable contract; always send it.
 - Many APIs send `X-RateLimit-Limit` / `-Remaining` / `-Reset`; older drafts used `RateLimit-Limit` / `-Remaining` / `-Reset`.

@@ -1,6 +1,6 @@
 # JavaScript Async Patterns
 
-JavaScript's async model: event-loop ordering, Promise combinators, cancellation and deadlines, concurrency limiting, async iteration, newer primitives, and common pitfalls. The ownership rule behind the cancellation patterns (async work has an owner that cancels it and releases what it holds on every path) is `development` core rule 5; this file shows the JavaScript idioms.
+JavaScript's async model: event-loop ordering, Promise combinators, cancellation and deadlines, concurrency limiting, async iteration, newer primitives, and common pitfalls. The ownership rule behind the cancellation patterns (async work has an owner that cancels it and releases what it holds on every path) is [`development`: async work has an owner](../../development/SKILL.md#core-rules); this file shows the JavaScript idioms.
 
 ## Contents
 
@@ -20,52 +20,12 @@ JavaScript's async model: event-loop ordering, Promise combinators, cancellation
 
 JavaScript is single-threaded. All async operations are managed through the event loop.
 
-```
-┌─────────────────────────────┐
-│         Call Stack           │  ← Synchronous code executes here
-│  (one frame at a time)       │
-└──────────┬──────────────────┘
-           │ stack empty?
-           ▼
-┌─────────────────────────────┐
-│      Microtask Queue         │  ← Promise.then, queueMicrotask, MutationObserver
-│  (drains completely before   │
-│   moving to macrotasks)      │
-└──────────┬──────────────────┘
-           │ microtask queue empty?
-           ▼
-┌─────────────────────────────┐
-│      Macrotask Queue         │  ← setTimeout, setInterval, I/O callbacks, setImmediate
-│  (next task when drained)    │
-└──────────┬──────────────────┘
-           │
-           ▼
-┌─────────────────────────────┐
-│     Render / Paint           │  ← requestAnimationFrame (browser only)
-│  (browser only, ~16ms)       │
-└─────────────────────────────┘
-```
-
 ### Execution order rules
 
 1. Synchronous code runs to completion (call stack must empty)
 2. **All** microtasks drain before the next macrotask
 3. Microtasks drain after each macrotask (in browsers) and after each callback (in Node.js 11 and later)
 4. `await` continues in a microtask
-
-```typescript
-console.log("1 - sync");
-
-setTimeout(() => console.log("5 - macrotask"), 0);
-
-Promise.resolve()
-  .then(() => console.log("3 - microtask 1"))
-  .then(() => console.log("4 - microtask 2"));
-
-console.log("2 - sync");
-
-// Output: 1, 2, 3, 4, 5
-```
 
 ### Node.js-specific phases
 
@@ -165,52 +125,9 @@ async function handleRequest(req: Request): Promise<Response> {
 
 ## Async/Await Patterns
 
-### Sequential vs concurrent
+### Error handling
 
-```typescript
-// WRONG — sequential awaits (unnecessarily slow)
-const user = await fetchUser(id);
-const orders = await fetchOrders(id);  // waits for user to finish
-const prefs = await fetchPreferences(id);  // waits for orders to finish
-
-// RIGHT — concurrent with Promise.all
-const [user, orders, prefs] = await Promise.all([
-  fetchUser(id),
-  fetchOrders(id),
-  fetchPreferences(id),
-]);
-
-// ALSO RIGHT — start concurrently, await later
-const userPromise = fetchUser(id);
-const ordersPromise = fetchOrders(id);
-const user = await userPromise;
-const orders = await ordersPromise;
-```
-
-### Error handling with try-catch
-
-```typescript
-// Typed error handling
-async function safeOperation<T>(
-  fn: () => Promise<T>
-): Promise<{ ok: true; value: T } | { ok: false; error: Error }> {
-  try {
-    const value = await fn();
-    return { ok: true, value };
-  } catch (err: unknown) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    return { ok: false, error };
-  }
-}
-
-// Usage
-const result = await safeOperation(() => fetchUser(id));
-if (!result.ok) {
-  logger.error("Failed to fetch user", { error: result.error });
-  return;
-}
-console.log(result.value);  // narrowed to T
-```
+The result-union shape is in [SKILL.md](../SKILL.md#typescript-essentials). Wrap a throwing call where the caller can act on the failure, not at every step.
 
 ### Retry with backoff
 
@@ -329,6 +246,8 @@ const combinedSignal = AbortSignal.any([
 
 const response = await fetch(url, { signal: combinedSignal });
 ```
+
+On targets that lack `AbortSignal.any`, feature-detect it and fall back to one `AbortController` per owner that aborts when either source does.
 
 ### Custom cancelable operations
 
@@ -471,7 +390,7 @@ async function* asyncTake<T>(
 
 ## Structured Concurrency
 
-JavaScript has no built-in structured concurrency. Approximate it with `Promise.all` as the scope and an `AbortController` as the cancellation channel; the rule they implement is in `development`.
+JavaScript has no built-in structured concurrency. Approximate it with `Promise.all` as the scope and an `AbortController` as the cancellation channel; the rule they implement is [`development`: async work has an owner](../../development/SKILL.md#core-rules).
 
 ### Promise.all as concurrency scope
 
@@ -524,40 +443,6 @@ async function mapWithConcurrency<T, U>(
 
 // Usage: process 100 items, max 5 at a time
 const results = await mapWithConcurrency(urls, fetchData, 5);
-```
-
-### Cancelable task group
-
-```typescript
-class TaskGroup {
-  private controller = new AbortController();
-  private tasks: Promise<unknown>[] = [];
-
-  get signal(): AbortSignal {
-    return this.controller.signal;
-  }
-
-  add<T>(fn: (signal: AbortSignal) => Promise<T>): void {
-    const task = fn(this.controller.signal).catch(err => {
-      this.controller.abort(err);  // cancel siblings on failure
-      throw err;
-    });
-    this.tasks.push(task);
-  }
-
-  async wait(): Promise<void> {
-    await Promise.allSettled(this.tasks);
-    if (this.controller.signal.aborted) {
-      throw this.controller.signal.reason;
-    }
-  }
-}
-
-// Usage
-const group = new TaskGroup();
-group.add(signal => fetchUser(id, signal));
-group.add(signal => fetchOrders(id, signal));
-await group.wait();
 ```
 
 ---
@@ -633,99 +518,23 @@ async function exportRows(db: Database): Promise<void> {
 
 ## Common Pitfalls
 
-### 1. Floating promises (fire-and-forget)
+### 1. Floating promises and async `forEach`
 
-```typescript
-// WRONG — unhandled rejection if sendEmail fails
-app.post("/register", (req, res) => {
-  createUser(req.body);
-  sendEmail(req.body.email);  // floating promise!
-  res.json({ ok: true });
-});
+A promise nobody awaits or catches becomes an unhandled rejection. `array.forEach(async ...)` ignores the returned promises: use `for...of` with `await`, or `await Promise.all(items.map(...))`, bounded with `mapWithConcurrency` above. A deliberate fire-and-forget gets `.catch(log)`.
 
-// RIGHT — handle explicitly
-app.post("/register", async (req, res) => {
-  await createUser(req.body);
-  // Intentionally fire-and-forget? Catch and log
-  sendEmail(req.body.email).catch(err => logger.error("Email failed", { err }));
-  res.json({ ok: true });
-});
-```
+### 2. Sequential awaits of independent work
 
-### 2. Sequential awaits in loops
+`await` inside a loop over independent items makes N sequential calls, and so do consecutive `await`s of calls that do not depend on each other (`const a = await getA(); const b = await getB();`). Start them together (`Promise.all`) or through `mapWithConcurrency`. Keep them sequential when order matters or the second call needs the first result.
 
-```typescript
-// WRONG — processes one at a time
-for (const id of userIds) {
-  const user = await fetchUser(id);  // N sequential network calls
-  results.push(user);
-}
+### 3. Combinator results
 
-// RIGHT — concurrent
-const results = await Promise.all(userIds.map(id => fetchUser(id)));
+`allSettled` results are `{ status, value | reason }` objects, not values: destructuring them as values is a bug. Cancel the siblings of a failed `Promise.all` with a shared signal (see [Structured Concurrency](#structured-concurrency)).
 
-// RIGHT — concurrent with concurrency limit
-const results = await mapWithConcurrency(userIds, fetchUser, 10);
-```
+### 4. Uncleaned listeners
 
-### 3. Choosing the wrong combinator
+A listener added on every call and never removed leaks. Register the removal on the owner's signal: `signal.addEventListener("abort", () => emitter.off("data", handler), { once: true })`.
 
-Choose by contract, not by reflex.
-
-```typescript
-// Every result is required: Promise.all fails fast. Cancel the siblings with a shared signal.
-const controller = new AbortController();
-try {
-  const [a, b, c] = await Promise.all([
-    fetchA(controller.signal), fetchB(controller.signal), fetchC(controller.signal),
-  ]);
-} catch (err) {
-  controller.abort(err);
-  throw err;
-}
-
-// Partial failure is acceptable: allSettled never rejects, so unwrap each outcome explicitly.
-const settled = await Promise.allSettled([fetchA(), fetchB(), fetchC()]);
-const values = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-const errors = settled.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
-```
-
-`allSettled` results are `{ status, value | reason }` objects, not values: destructuring them as values is a bug.
-
-### 4. Async function in forEach
-
-```typescript
-// WRONG — forEach ignores return value, all promises fire simultaneously with no await
-[1, 2, 3].forEach(async (id) => {
-  await processItem(id);  // floating promise!
-});
-
-// RIGHT — sequential
-for (const id of [1, 2, 3]) {
-  await processItem(id);
-}
-
-// RIGHT — concurrent
-await Promise.all([1, 2, 3].map(id => processItem(id)));
-```
-
-### 5. Memory leaks from uncleaned listeners
-
-```typescript
-// WRONG — listener accumulates on every call
-function subscribe(emitter: EventEmitter): void {
-  emitter.on("data", handleData);  // never removed
-}
-
-// RIGHT — clean up
-function subscribe(emitter: EventEmitter, signal: AbortSignal): void {
-  const handler = (data: unknown) => handleData(data);
-  emitter.on("data", handler);
-  signal.addEventListener("abort", () => emitter.off("data", handler), { once: true });
-}
-```
-
-### 6. Blocking the event loop
+### 5. Blocking the event loop
 
 ```typescript
 // WRONG — blocks entire server during computation
@@ -747,7 +556,7 @@ app.get("/report", async (req, res) => {
 
 A worker per request does not scale; use a pool (see runtime-patterns).
 
-### 7. Ignoring AbortSignal in long operations
+### 6. Ignoring AbortSignal in long operations
 
 ```typescript
 // WRONG — operation continues even after client disconnects

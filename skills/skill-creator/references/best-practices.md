@@ -2,7 +2,7 @@
 
 Consolidated knowledge for writing high-quality skills. The context window is a shared resource — every token loaded into it competes with the user's actual work. Write skills that load minimal context while maximizing agent effectiveness.
 
-## Table of Contents
+## Contents
 
 - [Context Engineering](#context-engineering)
 - [Progressive Disclosure](#progressive-disclosure)
@@ -11,7 +11,6 @@ Consolidated knowledge for writing high-quality skills. The context window is a 
 - [Instruction Tone](#instruction-tone)
 - [Writing Patterns](#writing-patterns)
 - [Description Writing Guide](#description-writing-guide)
-- [Skill Patterns](#skill-patterns)
 - [Frontmatter Reference](#frontmatter-reference)
 - [Advanced Techniques](#advanced-techniques)
 - [What NOT to Include](#what-not-to-include)
@@ -25,12 +24,7 @@ Consolidated knowledge for writing high-quality skills. The context window is a 
 The context window is a shared, finite resource. Design skills with this in mind.
 
 - **Context is finite** — tool output and repeated instructions often dominate long agent runs. Every loaded line competes with the user's actual work.
-- **Lost-in-Middle effect** — models have U-shaped attention across long contexts. Place critical instructions at the start and end, not in the middle.
-- **Four-Bucket strategy** for context management:
-  - Write: store information externally (files, databases)
-  - Select: retrieve only what's relevant (targeted reads, not bulk loads)
-  - Compress: summarize verbose outputs before returning
-  - Isolate: split work across sub-agents to parallelize context usage
+- **Keep the few hard constraints near the top** of SKILL.md and state each once; repeating a rule to make it stick only adds load.
 - **Compaction is runtime-managed** — do not depend on a fixed threshold or on early details surviving unchanged. Persist durable state externally and front-load critical constraints.
 - **Description budget is runtime-managed** — Codex budgets the initial skill list and may shorten descriptions; Claude Code truncates combined `description` + `when_to_use` text. Front-load the key use case and keep `description` sufficient on its own.
 
@@ -62,6 +56,9 @@ Is this content needed for EVERY invocation?
 - SKILL.md: soft target 500 lines, ceiling ~550 lines. Works for all skill classes (broad, specialized, language, framework, meta, regulatory).
 - Load sub-files with: `Read workflows/<file>.md from the skill base directory`
 - Never duplicate content between SKILL.md and sub-files
+- Link every reference from SKILL.md or its workflow. A reference may point to a sibling, but no step may need the sibling to be completed: an agent that reads only the head of a file misses what sits two hops away.
+- Start a reference over ~100 lines with a Contents list right after its title.
+- Point to another file by heading link and rule name, never by item or step number; numbers break when the target changes.
 
 **When a skill has 2+ independent procedures** (different user intents, different entry points):
 - SKILL.md acts as entry point/router — overview, quick reference table, links to workflows
@@ -113,7 +110,7 @@ Sequential steps the agent follows. Numbered, imperative, with decision points.
 
 **Signals:** numbered steps, checklists, "Step 1: ...", sequential process, action verbs
 **Placement:** SKILL.md if short (< 60 lines), otherwise `workflows/`
-**Tone:** Imperative — "Do X. Then do Y. Verify Z."
+**Tone:** exact imperative steps when the operation is fragile; outcome and constraints for judgment work (see [Instruction Tone](#instruction-tone))
 
 ### Reference Material (knowledge)
 
@@ -144,26 +141,17 @@ Having `references/` alongside a procedure does NOT make the skill special — i
 
 ## Instruction Tone
 
+Match specificity to fragility.
+
+- **Fragile operation** (one safe sequence: a destructive command, an auth flow, a compliance step): exact imperative steps, one action each. "Run X. If it fails, run Y."
+- **Judgment task** (review, design critique, audit, diagnosis): the outcome, the constraints, the reason, and how to verify. Number steps only where order matters. Exact scripts for judgment work make current models rigid in the cases the script did not foresee.
+- **Reference material**: advisory. "When X, consider Y. Prefer Z because [reason]."
+
 Separate hard constraints (a violated contract or authority boundary), defaults (a useful starting point), and conditional recommendations (used when their stated force exists). Prefer action + condition + a short example. Keep audit history and rejected proposals outside runtime skill bodies. Do not turn a stylistic preference into a must, or require an extra artifact for a routine change.
 
+Write a default with its known exception and reason: "Default X. Exception: Y, because Z." Use never or always only where a violated contract or authority boundary makes the exception impossible, and say what breaks. Example: "Validate at trust boundaries; inside one module trust the checked contract (the validation would only repeat the caller's check)."
 
-How you write instructions affects how the agent executes them. Match tone to content type.
-
-| Content type | Tone | Example |
-|-------------|------|---------|
-| Procedures | Imperative (low freedom) | "Step 1: Read the config. Step 2: If X, do Y." |
-| Reference material | Advisory (high freedom) | "When X, consider Y. Prefer Z because [reason]." |
-| Mixed (structured + flexible) | Structured with adaptation | "Do X. Adapt Y based on [context]. Verify Z." |
-
-**How tone affects agent behavior:**
-- **Imperative**: Agent follows steps exactly with minimal deviation. It infers routine reversible details and asks only about material uncertainty.
-- **Advisory**: Agent uses as reference material. Decides what to apply based on situation.
-- **Structured with adaptation**: Agent follows the structure and sequence, but adapts content to the specific context.
-
-**Common mistakes:**
-- Procedures written in advisory tone → agent skips steps, improvises
-- Reference material written in imperative tone → agent applies everything rigidly
-- Fix: match tone to content type within each section
+Emphasis words (caps, MUST, NEVER) mark a hard boundary and carry its reason. Current models follow plain instructions closely; stacked emphasis makes them over-apply, and a vague hedge ("try to", "if possible") on a real requirement reads as permission to skip it.
 
 ---
 
@@ -270,13 +258,7 @@ Name a migration file as: timestamp + `_` + verb + `_` + target
 
 ### 5. Error Recovery
 
-Skills should anticipate common failures and provide recovery paths.
-
-**Rules:**
-- Include error handling table for skills with `## Commands` section
-- Provide "if this fails, try..." guidance
-- Never leave the agent in a broken state — always have a next step
-- Validate prerequisites before starting work
+List only failures the model cannot infer: the error text a command prints and the fix. Validate prerequisites before starting work.
 
 ---
 
@@ -302,7 +284,7 @@ WHAT (imperative verb + object) + WHEN (trigger phrases) + KEY CAPABILITIES (if 
 1. **Single line** — no multi-line YAML (`>`, `|`)
 2. **Hard cap 1024 chars, soft target 80-500** — under 80 is too vague; over 500 usually means the description is duplicating SKILL.md prose. Spend the budget on trigger phrases and negative triggers, not explanations.
 3. **Start with a verb** in imperative/infinitive form — Create, Run, Add, Write, Configure
-4. **Include trigger phrases** — exact words users would say
+4. **Include trigger phrases** — the exact words users type ("create a skill", "why doesn't my skill trigger")
 5. **Be specific** — mention technologies, patterns, file types
 6. **Cover the "when"** — "Use when creating X, adding Y, or fixing Z"
 7. **Negative triggers** — add "Do NOT use for..." if skill could be confused with another
@@ -321,24 +303,9 @@ Too vague ("Helps with code quality"), too narrow ("Run ESLint on TypeScript fil
 
 ---
 
-## Skill Patterns
-
-Choose an approach based on the use case:
-
-- **Problem-first**: user describes an outcome ("set up a project workspace") → skill orchestrates the right tools
-- **Tool-first**: user has a tool connected ("I have Notion MCP") → skill teaches optimal workflows for that tool
-
-| Pattern | When to use | Key technique |
-|---------|------------|---------------|
-| Sequential Workflow | Multi-step process in specific order | Explicit step ordering, validation gates |
-| Multi-MCP Coordination | Workflow spans multiple services | Phase separation, data passing between MCPs |
-| Iterative Refinement | Output quality improves with iteration | Quality check → fix → re-validate loop |
-| Context-Aware Tool Selection | Same outcome, different tools by context | Decision tree based on runtime context |
-| Domain-Specific Intelligence | Skill adds specialized knowledge | Embedded expertise shapes decisions |
-
----
-
 ## Frontmatter Reference
+
+Volatile facts (unverified): the field table and the host behavior below carry no check date. Re-check against each host's documentation before relying on a field.
 
 ### Required Fields
 
@@ -353,7 +320,7 @@ Choose an approach based on the use case:
 |-------|---------|-------|
 | `allowed-tools` | none | Portable pre-approval field. In Claude Code it grants listed tools while the skill is active without restricting unlisted tools. String or YAML list. |
 | `disallowed-tools` | none | One-turn Claude Code restriction. String or YAML list. |
-| `when_to_use` | — | Routing extension read by Claude Code and Kimi. Extra trigger examples; keep `description` portable. |
+| `when_to_use` | — | Routing extension read by Claude Code. Extra trigger examples; keep `description` portable. |
 | `user-invocable` | `true` | Boolean. Set `false` to hide from `/slash` menu while keeping auto-discovery. |
 | `context` | — | Set to `fork` for isolated sub-agent execution. |
 | `agent` | `general-purpose` | Only with `context: fork`. A built-in subagent (`Explore`, `Plan`, `general-purpose`) or any custom subagent from `.claude/agents/`. |
@@ -370,15 +337,15 @@ Choose an approach based on the use case:
 | `paths` | — | Claude Code activation globs for path-specific skills. |
 | `shell` | `bash` | Shell for dynamic context blocks (`bash` or `powershell`). |
 
-**String substitution:** `$ARGUMENTS` (or `$1`, `$2`, `$ARGUMENTS[0]`, `$name`) substitutes user input in Claude Code and Kimi. Write amounts as `USD 10` or `10 dollars`, never a dollar sign followed by a digit. `${CLAUDE_SESSION_ID}` and `${CLAUDE_SKILL_DIR}` are Claude Code extensions (current session ID; the skill's own directory).
+**String substitution:** `$ARGUMENTS` (or `$1`, `$2`, `$ARGUMENTS[0]`, `$name`) substitutes user input in Claude Code. Write amounts as `USD 10` or `10 dollars`, never a dollar sign followed by a digit. `${CLAUDE_SESSION_ID}` and `${CLAUDE_SKILL_DIR}` are Claude Code extensions (current session ID; the skill's own directory).
 
-**Dynamic context injection:** `` `!command` `` in a skill body injects live command output at load time in Claude Code. Kimi does not support it; put a data-gathering step in the workflow instead.
+**Dynamic context injection:** `` `!command` `` in a skill body injects live command output at load time in Claude Code. Other hosts may not support it; put a data-gathering step in the workflow when the skill must be portable.
 
 **Scoped permission grants:** `allowed-tools` supports scoped syntax such as `"Bash(python:*) Bash(npm:*) WebFetch"`; only matching Bash commands are pre-approved. Other tools still exist unless runtime policy or `disallowed-tools` removes them.
 
 ### Portability across hosts
 
-Claude Code, Codex, and Kimi Code all read `name` and `description`; keep `description` sufficient on its own. Kimi also reads `whenToUse` (alias `when_to_use`), `disableModelInvocation`, `arguments`, and `type`, and ignores other fields, including Claude-only ones such as `user-invocable`, `allowed-tools`, and `context`. Codex controls implicit invocation through the `policy.allow_implicit_invocation` field of an optional `agents/openai.yaml`, not through `disable-model-invocation`.
+Claude Code and Codex both read `name` and `description`; keep `description` sufficient on its own. Claude-only fields such as `user-invocable`, `allowed-tools`, and `context` are ignored elsewhere. Codex controls implicit invocation through the `policy.allow_implicit_invocation` field of an optional `agents/openai.yaml`, not through `disable-model-invocation`.
 
 ### Validation Rules
 
@@ -401,7 +368,7 @@ Replace natural language validation instructions with executable scripts in `scr
 The `skills:` frontmatter field in agents injects full skill content into the sub-agent's context at startup. Use when the agent always needs the skill.
 
 ### Model and effort tuning
-Do not add generic “think harder” or “take your time” prose. Preserve outcome, evidence, validation, and stop criteria; compare model/effort changes on representative tasks and keep an override only when it measurably improves the contract.
+Do not add generic “think harder” or “take your time” prose. Preserve outcome, evidence, validation, and stop criteria; compare model/effort changes on representative tasks and keep an override only when it measurably improves the contract. Re-audit skills against the dated-pattern check (D8 in the [checklist](verification-checklist.md)) when the target model changes: text written for an older model can degrade a newer one.
 
 ---
 
@@ -428,13 +395,13 @@ Skills live in `skills/<name>/`; reusable profession profiles live in `profiles/
 | Skills source | `skills/<name>/` |
 | Profile source | `profiles/<name>/PROFILE.md` |
 | Project composition | `.agent-kit/agents.json` |
-| Runtime targets | `.claude/agents/*.md`, `.codex/agents/*.toml`, `.kimi-code/agents/*.md` (opt-in) |
-| Package exposure | Claude root `skills/` discovery; Codex and Kimi manifests expose `./skills/` |
-| Project skills | `.claude/skills/`, `.agents/skills/`, `.kimi-code/skills/` in the consuming project |
+| Runtime targets | `.claude/agents/*.md`, `.codex/agents/*.toml` |
+| Package exposure | Claude root `skills/` discovery; the Codex manifest exposes `./skills/` |
+| Project skills | `.claude/skills/`, `.agents/skills/` in the consuming project |
 | External skills | `npx skills add <package>` |
 | Discovery | `npx skills find <query>` |
 
-Always edit reusable knowledge in `skills/`, reusable professions in `profiles/`, and project composition in `.agent-kit/agents.json`. Never hand-edit generated runtime agents.
+Edit reusable knowledge in `skills/`, reusable professions in `profiles/`, and project composition in `.agent-kit/agents.json`. Do not hand-edit generated runtime agents: the next materialization overwrites them.
 
 ---
 

@@ -1,14 +1,11 @@
 ---
 name: i18n
 description: "Implement internationalization and localization (i18n, l10n): message catalogs, ICU plurals and select, locale negotiation and routing, RTL and bidi text, date/number/currency formatting, translation workflows. JavaScript Intl details are in a reference; hreflang is in seo, layout properties in css."
-user-invocable: true
 ---
 
 # Internationalization
 
 Separate what users read (messages) and how values look (formatting) from code, and decide the locale in one place. The rules below are stack-independent; library and runtime specifics are in references. Determine the project's stack and library versions first (manifest or lockfile).
-
-**Hard rules:** Never concatenate translatable strings. Never assume plural forms are only `one` and `other`. Never hardcode date, number, or currency formats. Set `lang` and `dir` on the document. Isolate user-generated text in mixed-direction contexts.
 
 ## Decision tree
 
@@ -82,6 +79,9 @@ Extract, send to a translation system, translate and review, pull, validate (mis
 7. **Missing `lang`**: breaks screen reader pronunciation, spell checking, and hyphenation.
 8. **Ad-hoc timezone arithmetic**: store UTC instants and format with an explicit time zone.
 9. **Splitting a sentence across messages** so translators cannot reorder it.
+10. **Formatting with the runtime's defaults**: `toLocaleDateString()` or `new Intl.NumberFormat()` without a locale and time zone uses the server's or browser's settings, not the user's; with server rendering the two can differ and hydration fails. Pass the resolved locale and time zone from the one place that decides them.
+11. **Keys built at runtime**: `t('order.status.' + status)` hides the key from extraction, unused-key checks and typed keys, and a new status shows a raw key. Map each value to a literal key next to its definition, exhaustive for a closed set.
+12. **Sorting display text by code point**: `names.sort()` puts `Äpfel` after `zebra` and `item10` before `item2`. Compare with a locale collator (`Intl.Collator(locale, { numeric: true })`), and give a server-side `ORDER BY` on display text a collation.
 
 ## Context adaptation
 

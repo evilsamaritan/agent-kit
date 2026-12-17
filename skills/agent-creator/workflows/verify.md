@@ -13,15 +13,13 @@ Use checklist sections applicable to the target profile, runtime, or project. Re
 ## Step 3: Verify a consuming project
 
 1. Read `.agent-kit/agents.json` and every referenced native target.
-2. Run the installed materializer with `--check`.
-3. Parse generated Codex targets as TOML.
-4. Validate Claude frontmatter and selected skills.
-5. Verify generated paths match each entry's runtime list and that targets name skills by identifier or project-relative path only.
-6. Verify non-generated agent files were not modified.
+2. Run the installed materializer with `--check`; it fails on a missing, changed, or orphaned target, and a changed target is a target that differs from the renderer's output for the current config.
+3. Spot-check one Claude and one Codex target against the [checklist](../references/verification-checklist.md) sections for those targets (skills by identifier or project-relative path, no `[[skills.config]]`).
+4. Verify generated paths match each entry's runtime list and non-generated agent files were not modified.
 
 ## Step 4: Verify the profile library
 
-1. Read `PROFILE.md` and any overlay files (`claude.yaml`, `codex.yaml`, `kimi.yaml`) for each target profile.
+1. Read `PROFILE.md` and any overlay files (`claude.yaml`, `codex.yaml`) for each target profile.
 2. Run `node scripts/generate-profiles.mjs --check`.
 3. Confirm every declared role has one exact body section and every default skill exists.
 4. Confirm the generated catalog and orchestrator references match their profiles; no package agent registry exists.

@@ -29,12 +29,6 @@ Syntax and features that vary across database engines. Consult when working with
 ### Key Syntax
 
 ```sql
--- Idempotent claim (return stored result on conflict; see schema-patterns.md)
-INSERT INTO shipments (client_id, idempotency_key, request_hash)
-VALUES ($1, $2, $3)
-ON CONFLICT (client_id, idempotency_key) DO NOTHING
-RETURNING shipment_id;
-
 -- Last-writer-wins upsert, guarded so an older write cannot win
 INSERT INTO device_state (device_id, state, version)
 VALUES ($1, $2, $3)
@@ -64,7 +58,7 @@ ALTER TABLE orders VALIDATE CONSTRAINT orders_total_positive;
 
 ### Recent PostgreSQL Features Worth Checking
 
-Check the server version (`SHOW server_version`) before using any of these.
+Volatile facts (unverified): version numbers below were not re-checked. Check the server version (`SHOW server_version`) before using any of these.
 
 | Capability | Minimum version |
 |---|---|

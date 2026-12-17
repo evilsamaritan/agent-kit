@@ -46,12 +46,12 @@ def xfetch(key, ttl, beta=1.0):
 Uses the canonical lock from [redis-patterns.md](redis-patterns.md#distributed-locking): random token, owner-checked release.
 
 ```python
-def get_with_lock(key, ttl=3600, lock_ttl=10, wait_s=1.0):
+def get_with_lock(key, ttl=3600, lock_ttl_ms=10_000, wait_s=1.0):
     value = cache.get(key)
     if value is not None:
         return value
 
-    token = acquire_lock(redis, f"lock:{key}", ttl=lock_ttl)   # returns a token or None
+    token = acquire_lock(redis, f"lock:{key}", ttl_ms=lock_ttl_ms)   # returns a token or None
     if token:
         try:
             value = compute_value()

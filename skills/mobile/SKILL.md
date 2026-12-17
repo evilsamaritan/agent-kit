@@ -1,7 +1,6 @@
 ---
 name: mobile
 description: "Build or review mobile apps (Android, iOS, React Native, Flutter, KMP). Use for app lifecycle, background/foreground, process death, state restoration, offline sync, push notifications, deep links, permissions. Do NOT use for language idioms (kotlin, javascript), accessibility, or UX (design)."
-user-invocable: true
 ---
 
 # Mobile Engineering
@@ -121,7 +120,7 @@ Is a record edited by one user on one device at a time?
 | Persisted state | draft, cart, outbox, settings | local database or file | yes |
 | In-memory cache | decoded images, last response | memory | no — rebuild from persisted state |
 
-- Restore from process death, not just rotation: state holders that survive a configuration change die with the process. Test both paths separately (rule 11).
+- Restore from process death, not just rotation: state holders that survive a configuration change die with the process. Test both paths separately (see [Testing](#11-testing)).
 - Save identifiers, not payloads. E.g., save `orderId` and reload the order; platform saved-state buffers are small and oversized saves crash.
 - Decide per flow whether to restore or restart. E.g., restore a half-filled checkout to the payment step with the cart from the database; restart a one-time-code login because the code expired.
 - Persist drafts as the user types and delete them on send; show the restored draft visibly so the user knows it was kept.

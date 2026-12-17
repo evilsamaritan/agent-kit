@@ -1,6 +1,6 @@
-# Refactoring: Moving Code Without Changing Behavior
+# Moves: Relocating Code Without Changing Behavior
 
-Use this reference when restructuring code before or during a change, when a container check says a file or folder must split, when executing an audit's move table, or when carrying code across a boundary. Refactoring here is a step inside ordinary work, not a separate project: the structure follows the concepts as they appear. Whether a change needs restructuring at all is decided in [proportion.md](proportion.md).
+Use this reference when restructuring code before or during a change, when a container check says a file or folder must split, when executing an audit's move table, or when carrying code across a boundary. This reference covers the mechanics of a move. Use [proportion](proportion.md) for its scope and [refactoring](../../refactoring/SKILL.md) for diagnosis, technique selection and verification.
 
 ## Contents
 
@@ -30,10 +30,10 @@ Use this reference when restructuring code before or during a change, when a con
 
 1. **Green baseline.** Run the checks that cover the code to be moved. A failing baseline is fixed or recorded first; otherwise nobody can tell what the move broke.
 2. **Name the destination.** The concept and its home, from the placement table (G1) or an audit's move table.
-3. **Move verbatim.** Move code without editing it in the same commit, so the diff reads as a move (`git diff --color-moved` shows it). Renames and edits follow in the next commit.
-4. **Bridge many consumers.** When many files import the old location, leave a temporary re-export there and move consumers in later steps; remove the bridge in the last one. With few consumers, update them in the same commit.
-5. **Large moves: work back from the goal.** Try the target change, note what breaks, revert, and fix the leaves first (the Mikado method). Repeat until the target change is small.
-6. **One group per commit**, checks green after each.
+3. **Move verbatim.** Keep relocation separate from semantic edits so that reviewers can follow the move. `git diff --color-moved` shows a pure move as moved blocks; every other changed line is an edit to separate.
+4. **Migrate consumers in the same step.** Update every caller, then delete the old location; no delegate or re-export stays by default. A temporary bridge (a delegating function or a re-export) is allowed only when a compatibility requirement exists (consumers that cannot move in this step, an external caller) and the project rules permit it. Name the bridge as temporary, give it a removal condition and remove it in a final step. This is the one owner of the bridge rule; other files point here.
+5. **Work back from the goal.** For a large move, try the target change where it can be thrown away, note what breaks, discard the attempt, and fix those prerequisites first (the Mikado method). Repeat until the target change is small.
+6. **Verify each independent group.** Keep each step reviewable regardless of whether commits are requested.
 7. **Behavior separately.** A defect found during the move is its own change, never folded into the move.
 8. **Recheck the containers.** Run the container check on the old and the new homes, and remove a home the move left empty.
 

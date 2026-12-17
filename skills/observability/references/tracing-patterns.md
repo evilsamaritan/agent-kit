@@ -19,86 +19,18 @@ Check the project's SDK major version and semantic-convention version before cop
 
 ## OpenTelemetry SDK Setup
 
-### Node.js
+### Setup by runtime
 
-```javascript
-const { NodeSDK } = require('@opentelemetry/sdk-node');
-const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-http');
-const { OTLPMetricExporter } = require('@opentelemetry/exporter-metrics-otlp-http');
-const { PeriodicExportingMetricReader } = require('@opentelemetry/sdk-metrics');
-const { getNodeAutoInstrumentations } = require('@opentelemetry/auto-instrumentations-node');
-const { resourceFromAttributes } = require('@opentelemetry/resources');  // JS SDK 2.x; 1.x used `new Resource(...)`
+The pattern is the same in every runtime:
 
-const sdk = new NodeSDK({
-  traceExporter: new OTLPTraceExporter({
-    url: 'http://otel-collector:4318/v1/traces',
-  }),
-  metricReader: new PeriodicExportingMetricReader({
-    exporter: new OTLPMetricExporter({
-      url: 'http://otel-collector:4318/v1/metrics',
-    }),
-    exportIntervalMillis: 30000,
-  }),
-  instrumentations: [getNodeAutoInstrumentations()],
-  resource: resourceFromAttributes({
-    'service.name': 'order-service',
-    'service.version': '1.2.0',
-    'deployment.environment.name': 'production',
-  }),
-});
+1. Create an OTLP exporter pointing to `otel-collector:4317` (gRPC) or `:4318` (HTTP).
+2. Create a `Resource` with `service.name`, `service.version`, `deployment.environment.name`.
+3. Initialize a `TracerProvider` with a batch span processor and a sampler; set it as the global provider.
+4. Enable the runtime's auto-instrumentation for HTTP, database, messaging, and gRPC clients and servers.
+5. Call `shutdown()` on exit to flush pending spans.
 
-sdk.start();
-```
-
-**Auto-Instrumentation Coverage (Node.js):**
-- HTTP client/server (express, fastify, fetch, axios)
-- Database clients (pg, mysql, redis, mongodb)
-- Message brokers (kafka, rabbitmq, amqp)
-- gRPC, GraphQL, DNS, net
-
-### Python
-
-```python
-from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.instrumentation.flask import FlaskInstrumentor
-from opentelemetry.instrumentation.requests import RequestsInstrumentor
-from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
-
-resource = Resource.create({
-    "service.name": "order-service",
-    "service.version": "1.2.0",
-    "deployment.environment.name": "production",
-})
-
-provider = TracerProvider(resource=resource)
-processor = BatchSpanProcessor(
-    OTLPSpanExporter(endpoint="http://otel-collector:4317"),
-    max_queue_size=2048,
-    max_export_batch_size=512,
-    schedule_delay_millis=5000,
-)
-provider.add_span_processor(processor)
-trace.set_tracer_provider(provider)
-
-# Auto-instrument libraries
-FlaskInstrumentor().instrument()
-RequestsInstrumentor().instrument()
-SQLAlchemyInstrumentor().instrument(engine=db_engine)
-```
-
-### Go / Java / Other Runtimes
-
-The pattern is the same across all runtimes:
-
-1. Create an OTLP exporter pointing to `otel-collector:4317` (gRPC) or `:4318` (HTTP)
-2. Create a `Resource` with `service.name`, `service.version`, `deployment.environment.name`
-3. Initialize a `TracerProvider` with batch span processor and sampler
-4. Set as the global tracer provider
-5. Call `shutdown()` on exit to flush pending spans
+**Node.js:** `NodeSDK` from `@opentelemetry/sdk-node` with `getNodeAutoInstrumentations()`, a `PeriodicExportingMetricReader` for metrics, and `resourceFromAttributes({...})` for the resource (JS SDK 2.x; 1.x used `new Resource(...)`).
+**Python:** `TracerProvider(resource=Resource.create({...}))` with `BatchSpanProcessor(OTLPSpanExporter(...))`, then the per-library instrumentors (`FlaskInstrumentor().instrument()`).
 
 **Go:** `go.opentelemetry.io/otel` + `otlptracegrpc` exporter + `sdktrace.NewTracerProvider`
 **Java (Spring Boot):** use one stack, not both. Either the OpenTelemetry Java agent or starter, configured with `otel.*` properties, or Spring Boot's Micrometer Tracing with its OTLP export support, whose endpoint and sampling property names depend on the project's Boot version (check that version's docs).
@@ -234,21 +166,9 @@ with tracer.start_as_current_span("process_message", context=ctx,
     handle_message(message)
 ```
 
-### Baggage (Cross-Service Context)
+### Baggage
 
-```python
-from opentelemetry import baggage
-
-# Service A: set baggage
-ctx = baggage.set_baggage("tenant.id", "t123")
-ctx = baggage.set_baggage("request.priority", "high")
-# Baggage propagates automatically via headers
-
-# Service B: read baggage
-tenant_id = baggage.get_baggage("tenant.id")    # "t123"
-```
-
-**Warning:** Baggage is sent with every request. Keep it small and non-sensitive.
+Baggage (`baggage.set_baggage("tenant.id", ...)`) propagates through headers to every downstream call. Keep it small and non-sensitive.
 
 ---
 
@@ -393,15 +313,6 @@ def query_with_tracing(sql, params):
 | Missing attributes | Auto-instrumentation gap | Add manual span attributes |
 | High latency in traces | Too many spans | Reduce instrumentation granularity |
 | Collector dropping data | Buffer full | Increase queue size, add backpressure handling |
-
-### Debug Checklist
-
-1. Verify SDK is initialized: check for startup logs
-2. Check collector connectivity: `curl http://collector:4318/v1/traces`
-3. Verify propagation: inspect `traceparent` header in requests
-4. Check sampling: temporarily set to AlwaysOn
-5. Inspect collector logs: look for export errors
-6. Check backend: verify traces appear in Jaeger/Tempo/vendor UI
 
 ---
 

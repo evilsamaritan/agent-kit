@@ -1,6 +1,6 @@
 # Python Version Notes
 
-Use this reference after determining the project's lowest supported Python version (`requires-python`). Write only features that version has; newer typing names come from `typing_extensions` on older versions. Checked against the CPython developer guide and release notes in October 2026.
+Use this reference after determining the project's lowest supported Python version (`requires-python`). Write only features that version has; newer typing names come from `typing_extensions` on older versions. Checked against the CPython developer guide and release notes in October 2026; the support status below is volatile, so verify it at devguide.python.org/versions.
 
 ## Contents
 
@@ -12,11 +12,11 @@ Use this reference after determining the project's lowest supported Python versi
 
 ## Support status
 
-As of 2026-10-06 (CPython releases a new minor version each October and supports it for five years):
+Volatile facts (checked 2026-10-06; verify the current status before relying on a row). CPython releases a new minor version each October and supports it for five years:
 
 | Version | Status | End of life |
 |---------|--------|-------------|
-| 3.15 | Release candidate; final scheduled for 2026-10-09 | 2031-10 |
+| 3.15 | Release candidate on 2026-10-06, final scheduled for 2026-10-09; verify the current status | 2031-10 |
 | 3.14 | Current stable, bugfix releases | 2030-10 |
 | 3.13 | Security fixes only | 2029-10 |
 | 3.12 | Security fixes only | 2028-10 |
@@ -36,14 +36,14 @@ Only features that change how code is written are listed.
 | 3.12 | PEP 695 type parameter syntax (`def f[T]`, `class Box[T]`, `type Alias = ...`); f-strings may nest quotes and span lines (PEP 701) | `@override`; `Unpack` for typed `**kwargs` (PEP 692) | `itertools.batched`; `asyncio.run(loop_factory=...)`; `distutils` removed |
 | 3.13 | Experimental free-threaded build and JIT; new interactive REPL; `locals()` semantics defined | Type parameter defaults (PEP 696); `ReadOnly` TypedDict keys; `TypeIs`; `@warnings.deprecated` | `copy.replace`; `asyncio.Queue.shutdown`; legacy modules removed (PEP 594: `cgi`, `crypt`, `telnetlib`, others) |
 | 3.14 | Annotations evaluated lazily (PEP 649/749, `annotationlib`); template strings `t"..."` (PEP 750); `except A, B:` without parentheses when there is no `as` (PEP 758); warning for `return`/`break`/`continue` in `finally` (PEP 765); free-threaded build officially supported (PEP 779); multiple interpreters in stdlib (PEP 734) | Forward references work without quotes or `from __future__ import annotations` | `compression.zstd`; `python -m asyncio ps`/`pstree`; asyncio policy API deprecated (removal planned for 3.16); `asyncio.get_event_loop()` raises `RuntimeError` when no loop is set |
-| 3.15 (RC) | Explicit lazy imports with the `lazy` soft keyword (PEP 810); built-in `frozendict` (PEP 814) and `sentinel` (PEP 661); `*` and `**` unpacking in comprehensions (PEP 798); UTF-8 is the default encoding everywhere (PEP 686) | — | `profiling` package with a sampling profiler (PEP 799); `TaskGroup.cancel()` |
+| 3.15 | Explicit lazy imports with the `lazy` soft keyword (PEP 810); built-in `frozendict` (PEP 814) and `sentinel` (PEP 661); `*` and `**` unpacking in comprehensions (PEP 798); UTF-8 is the default encoding everywhere (PEP 686) | — | `profiling` package with a sampling profiler (PEP 799); `TaskGroup.cancel()` |
 
 Notes:
 
 - With deferred annotations (3.14+), code that reads `__annotations__` directly should use `annotationlib.get_annotations()`; libraries that introspect annotations (validation, dependency injection, serialization) need versions that support 3.14.
 - `from __future__ import annotations` remains valid and is still useful when supporting versions before 3.14.
 - 3.15's UTF-8 default changes `open()` without `encoding=` on systems whose locale was not UTF-8. Pass `encoding="utf-8"` explicitly in code that must behave the same on every version.
-- Release-candidate features are not for production code until the final release and dependency support.
+- Use a 3.15 feature only after verifying that 3.15 is final and that the dependencies support it; release-candidate features are not for production code.
 
 ## Choosing a minimum version
 

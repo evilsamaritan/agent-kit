@@ -9,7 +9,7 @@ Extract the required outcome, constraints, affected areas, write permissions, ex
 1. Inspect `.agent-kit/agents.json` when present.
 2. Inspect the current runtime's native project-agent directory.
 3. Match agents by configured skills and profession, not by name alone. The description is the agent's default responsibility; the assignment in Step 4 may narrow it to the files and boundaries this task needs.
-4. If no project agent fits, read `../references/profile-catalog.md`, then load only the selected profile reference.
+4. If no project agent fits, read `../references/profile-catalog.md`, then load only the selected profile reference. When a configured agent exists, its profile reference is not needed.
 5. If the missing composition should persist beyond this task, invoke `agent-creator` before execution. Otherwise use the profile persona as an ephemeral fallback.
 6. Check whether the current host's delegation tool can select the named agent and apply its config. A discovered file or mention without a named-agent selector is not sufficient.
 7. Before delegating to a generated agent, run the installed agent-creator materializer with `--check --agent NAME`. A stale result names the cause (profile behavior, settings, skills, or skill sources). Refresh through agent-creator when the sync is authorized; otherwise use `--brief NAME --runtime <this host>` (configured agents only) for a current generic-subagent brief and say the native target is stale.
@@ -62,7 +62,7 @@ Read `../references/runtime-adapters.md`, then use the native mechanism availabl
 ## Step 7: Validate and synthesize
 
 1. Check every assignment returned the promised evidence.
-2. Have code changes checked by an agent other than their author. Ask for facts: command output, file:line findings, and, when a family of variants changed, the files one more member would touch. An author's explanation of why the code is right is not verification.
+2. For a change with several writers, a public contract or shared state, or behavior the author could not run, have an independent agent check it (see the rules in [SKILL.md](../SKILL.md#rules)). Ask for facts: command output, file:line findings, and, when a family of variants changed, the files one more member would touch. An author's explanation of why the code is right is not verification.
 3. Resolve contradictions against repository state or primary documentation.
 4. Run integration validation that individual agents could not prove independently.
 5. Report one coherent outcome: what changed, what was verified, which professions were used, and what remains.

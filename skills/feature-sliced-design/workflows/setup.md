@@ -52,7 +52,7 @@ ls src/   # if dirs already exist — match their casing
 | camelCase | `userProfile/` | project already uses this |
 | PascalCase | `UserProfile/` | less common, some React projects |
 
-If starting fresh with no prior convention — default to **kebab-case**. Whatever is chosen, apply it consistently across all layers and slices. Do not mix styles. If unclear, ask the user before creating any directories.
+Match the existing style. With none, use **kebab-case** and say so. Apply one style across all layers and slices; do not mix.
 
 ---
 
@@ -116,7 +116,7 @@ Confirm the layer directories exist (`ls src/`), then run the checks in `workflo
 
 ---
 
-## Step 8: Output final tree
+## Step 8: Show the final tree
 
 Show the user the generated structure:
 
@@ -124,7 +124,7 @@ Show the user the generated structure:
 find src/ -type d | sort
 ```
 
-Confirm with user before writing any application code. The structure is the contract — fix it before building on top of it.
+The structure is the contract: confirm it with the user and fix it before building application code on top of it.
 
 ---
 
@@ -152,11 +152,11 @@ src/
 │       └── index.ts
 └── shared/
     ├── ui/
-    │   └── index.ts
+    │   └── button/index.ts
     ├── api/
     │   └── index.ts
     ├── lib/
-    │   └── index.ts
+    │   └── dates/index.ts
     └── config/
         └── index.ts
 ```

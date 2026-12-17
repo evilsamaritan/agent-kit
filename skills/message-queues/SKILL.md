@@ -5,7 +5,7 @@ description: "Design message broker flows. Use for broker choice, topics, partit
 
 # Message Queues and Event Streaming
 
-Broker selection, event contracts, and reliable consumption. Determine the broker, its version, and the client library from the project before giving configuration advice; several defaults changed across recent major versions ([kafka-patterns.md](references/kafka-patterns.md), [queue-patterns.md](references/queue-patterns.md)).
+Broker selection, event contracts, and reliable consumption. Determine the broker, its version, and the client library from the project before giving configuration advice; defaults differ across major versions ([kafka-patterns.md](references/kafka-patterns.md), [queue-patterns.md](references/queue-patterns.md)).
 
 ## Scope and boundaries
 
@@ -43,7 +43,7 @@ Products per model: [queue-patterns.md](references/queue-patterns.md#broker-mode
 
 | Model | Ordering | Replay | Consumption | Typical fit |
 |---|---|---|---|---|
-| Log-based streaming | Per partition | Yes (offsets) | Consumer groups; queue-style share groups on recent versions | Event streams, CDC, analytics |
+| Log-based streaming | Per partition | Yes (offsets) | Consumer groups; queue-style share groups where the broker version supports them | Event streams, CDC, analytics |
 | Routed queues (AMQP) | Per queue | No (stream queues add it) | Competing consumers, per-message ack | Task routing, complex topologies |
 | Lightweight messaging with streams | Per stream/subject | Yes (by sequence) | Pull consumers | Microservices, request-reply, edge |
 | Managed cloud queue/topic | Best effort or FIFO groups | Usually no | Competing consumers | Simple distribution on one cloud |
@@ -87,7 +87,7 @@ Lightweight messaging systems with persistence (JetStream-style) and streams on 
 
 ## Delivery guarantees
 
-Brokers deliver **at least once** under failure. **Effectively-once** = at-least-once delivery + idempotent effects. Broker "exactly-once" features (idempotent producers, transactions, publish deduplication windows) cover only the broker's own state — for example consume-transform-produce between topics. The guarantee ends at the first external side effect (database write, email, payment), which needs its own idempotency key ([idempotency-patterns.md](references/idempotency-patterns.md)). `background-jobs` uses the same statement.
+Brokers deliver **at least once** under failure. **Effectively-once** = at-least-once delivery + idempotent effects. Broker "exactly-once" features (idempotent producers, transactions, publish deduplication windows) cover only the broker's own state — for example consume-transform-produce between topics. The guarantee ends at the first external side effect (database write, email, payment), which needs its own idempotency key ([idempotency-patterns.md](references/idempotency-patterns.md)).
 
 ## Schema evolution
 

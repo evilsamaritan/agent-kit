@@ -6,7 +6,6 @@
 - [Language Feature Support](#language-feature-support)
 - [HTTP Servers](#http-servers)
 - [File I/O](#file-io)
-- [Error Handling](#error-handling)
 - [Testing](#testing)
 - [Request-Scoped Context](#request-scoped-context)
 - [Worker Threads](#worker-threads)
@@ -159,44 +158,6 @@ const json = await file.json();
 // Bun.write handles strings, Blobs, ArrayBuffers, and Response objects
 await Bun.write("./output.txt", "Hello");
 await Bun.write("./copy.png", Bun.file("./image.png"));
-```
-
----
-
-## Error Handling
-
-These patterns work identically across all runtimes.
-
-```typescript
-// Always type catch as unknown
-try {
-  await riskyOperation();
-} catch (err: unknown) {
-  if (err instanceof DatabaseError) { /* specific */ }
-  else if (err instanceof Error) { log(err.message, { stack: err.stack }); }
-  else { log("Unknown error", { error: String(err) }); }
-}
-
-// Custom error with cause chaining (ES2022 — all runtimes)
-class AppError extends Error {
-  constructor(
-    message: string,
-    public readonly code: string,
-    public readonly statusCode: number = 500,
-    options?: ErrorOptions,
-  ) {
-    super(message, options);
-    this.name = "AppError";
-  }
-}
-
-// Wrap lower-level errors
-throw new AppError("Failed to fetch user", "USER_FETCH", 500, { cause: err });
-
-// Result pattern — functional error handling
-type Result<T, E = Error> =
-  | { ok: true; value: T }
-  | { ok: false; error: E };
 ```
 
 ---

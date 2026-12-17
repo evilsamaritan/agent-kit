@@ -140,7 +140,7 @@ One row, one decision, in plain words. Record the force and what was rejected, n
 
 Preserve the historical context and rationale. Status and links may be updated as the decision evolves; do not rewrite the old record to make the past look cleaner.
 
-Store ADRs with the system they govern and use stable identifiers. Link superseding and related records in both directions when practical.
+Use stable identifiers. Placement and two-way linking of records: [documentation](../../documentation/SKILL.md#adr-placement).
 
 ## Quality checks
 

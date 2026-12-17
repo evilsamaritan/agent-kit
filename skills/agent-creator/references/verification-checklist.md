@@ -6,7 +6,6 @@
 - [Project composition](#project-composition)
 - [Claude target](#claude-target)
 - [Codex target](#codex-target)
-- [Kimi target](#kimi-target)
 - [Safety and drift](#safety-and-drift)
 
 ## Profile source
@@ -26,7 +25,7 @@
 - [ ] Agent names are unique and profile names exist.
 - [ ] `skills`, when present, are the intentional exact final set.
 - [ ] Every selected skill resolves from the project or installed Agent Kit.
-- [ ] Runtime list is a non-empty subset of `claude`, `codex`, `kimi`; omitted means Claude and Codex.
+- [ ] Runtime list is a non-empty subset of `claude`, `codex`; omitted means Claude and Codex.
 - [ ] Effort, access, and runtime overrides use supported values; Claude tool lists hold tool names, not specifiers.
 - [ ] `instructions`, when present, hold rules for that agent (not knowledge a project skill should carry) and no machine paths.
 - [ ] `delegation_hint` is off only when the project routes delegation itself.
@@ -48,12 +47,6 @@
 - [ ] `sandbox_mode` matches access intent.
 - [ ] No `[[skills.config]]` entries; `developer_instructions` names every selected skill (`agent-kit:<skill>`, a `.agents/skills/` name, or a project-relative path).
 - [ ] Generated marker and complete profile behavior are present.
-
-## Kimi target
-
-- [ ] Frontmatter has `name`, `description`, and an explicit `tools` allowlist derived from access.
-- [ ] Body starts with `${base_prompt}` and keeps the selected skill names (bare, loaded with the Skill tool) and the handoff section; profile text contains no Kimi template variable.
-- [ ] The agent name is not `coder`, `explore`, or `plan`.
 
 ## Safety and drift
 

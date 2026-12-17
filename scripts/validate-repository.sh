@@ -74,7 +74,7 @@ jq -n '{
       name: "backend-developer",
       profile: "developer",
       skills: ["backend", "api-design", "database", "rust"],
-      runtimes: ["claude", "codex", "kimi"],
+      runtimes: ["claude", "codex"],
       codex: {effort: "high"},
       instructions: ["Run `make check` before reporting.", "Never edit migrations/**."],
       delegation_hint: false
@@ -108,19 +108,15 @@ fi
 [[ -f "$project_test_dir/.codex/agents/backend-developer.toml" ]] || err "materializer" "Codex backend target missing"
 [[ -f "$project_test_dir/.codex/agents/reviewer.toml" ]] || err "materializer" "Codex reviewer target missing"
 [[ ! -f "$project_test_dir/.claude/agents/reviewer.md" ]] || err "materializer" "runtime filtering failed"
-kimi_target="$project_test_dir/.kimi-code/agents/backend-developer.md"
-[[ -f "$kimi_target" ]] || err "materializer" "Kimi target missing"
-grep -q '${base_prompt}' "$kimi_target" || err "materializer" "Kimi target does not start from the host base prompt"
-grep -q '^tools: \[.*"Bash"' "$kimi_target" || err "materializer" "Kimi full access tools missing"
-[[ -f "$project_test_dir/.codex/agents/tester.toml" && ! -e "$project_test_dir/.kimi-code/agents/tester.md" ]] || err "materializer" "omitted runtimes must mean Claude and Codex only"
+[[ -f "$project_test_dir/.codex/agents/tester.toml" && -f "$project_test_dir/.claude/agents/tester.md" ]] || err "materializer" "omitted runtimes must mean Claude and Codex"
 [[ $(<"$project_test_dir/.claude/agents/manual.md") == "manual project agent" ]] || err "materializer" "manual agent was modified"
 
 grep -q 'sandbox_mode = "read-only"' "$project_test_dir/.codex/agents/reviewer.toml" || err "materializer" "read-only access did not reach Codex sandbox"
 grep -q 'agent-kit:backend' "$project_test_dir/.codex/agents/backend-developer.toml" || err "materializer" "Codex target does not name its library skills"
 grep -q '^skills: \["agent-kit:development", "agent-kit:backend"' "$project_test_dir/.claude/agents/backend-developer.md" || err "materializer" "Claude target does not preload required and library skills by qualified id"
-for target in "$project_test_dir/.claude/agents/backend-developer.md" "$project_test_dir/.codex/agents/backend-developer.toml" "$kimi_target"; do
+for target in "$project_test_dir/.claude/agents/backend-developer.md" "$project_test_dir/.codex/agents/backend-developer.toml"; do
   grep -q 'Never edit migrations/\*\*' "$target" || err "materializer" "${target##*/} lacks the project instructions"
-  if grep -q 'generic subagent\|whenToUse' "$target"; then err "materializer" "${target##*/} carries a delegation hint although delegation_hint is false"; fi
+  if grep -q 'generic subagent' "$target"; then err "materializer" "${target##*/} carries a delegation hint although delegation_hint is false"; fi
 done
 grep -q 'generic subagent' "$project_test_dir/.codex/agents/tester.toml" || err "materializer" "default delegation hint missing"
 jq '.agents[0].claude = {disallowedTools: ["Bash(git commit:*)"]}' "$project_test_dir/.agent-kit/agents.json" > "$project_test_dir/.agent-kit/specifier-agents.json"
@@ -140,7 +136,6 @@ mv "$project_test_dir/.agent-kit/agents.next.json" "$project_test_dir/.agent-kit
 node "$repo_root/skills/agent-creator/scripts/materialize-agents.mjs" --project-root "$project_test_dir" --prune
 [[ ! -e "$project_test_dir/.claude/agents/backend-developer.md" ]] || err "materializer" "prune left obsolete Claude target"
 [[ ! -e "$project_test_dir/.codex/agents/backend-developer.toml" ]] || err "materializer" "prune left obsolete Codex target"
-[[ ! -e "$kimi_target" ]] || err "materializer" "prune left obsolete Kimi target"
 [[ -f "$project_test_dir/.claude/agents/manual.md" ]] || err "materializer" "prune removed manual agent"
 node "$repo_root/skills/agent-creator/scripts/materialize-agents.mjs" --project-root "$project_test_dir" --check
 
@@ -155,7 +150,7 @@ if "${materialize[@]}" --check >/dev/null 2>&1; then err "freshness" "--check ac
 "${materialize[@]}" --check >/dev/null || err "freshness" "refresh did not restore an up-to-date target"
 grep -q '^# agent-kit-metadata: {"inputs":' "$reviewer_target" || err "freshness" "composition fingerprint missing"
 if grep -q '"kit":' "$reviewer_target"; then err "freshness" "target records the kit version"; fi
-printf 'Project materialization OK: Claude, Codex, Kimi, collision, drift, prune, and freshness cases.\n'
+printf 'Project materialization OK: Claude, Codex, collision, drift, prune, and freshness cases.\n'
 
 for file in "$repo_root"/skills/*/SKILL.md; do
   skill=$(basename "$(dirname "$file")")
@@ -191,7 +186,7 @@ for file in "$repo_root"/skills/*/SKILL.md; do
     err "$skill" "user-invocable must be true or false"
   fi
 
-  # Claude and Kimi substitute $N / $ARGUMENTS[N] when a skill is invoked.
+  # Claude Code substitutes $N / $ARGUMENTS[N] when a skill is invoked.
   if grep -qE '\$[0-9]' "$file"; then
     err "$skill" "SKILL.md contains a dollar-digit sequence that skill invocation would substitute; write amounts as USD 10 or 10 dollars"
   fi
@@ -202,26 +197,80 @@ for file in "$repo_root"/skills/*/SKILL.md; do
 done
 
 
-# Relative Markdown links in shipped text must resolve.
+# Relative Markdown links and their #anchors in shipped text must resolve.
 broken_links=$(node -e '
   const fs = require("fs"); const path = require("path"); const out = []
+  const root = process.argv[1]
+  const strip = (text) => text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "")
+  const slug = (h) => h.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").toLowerCase().replace(/[`*]/g, "").replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/ /g, "-")
+  const anchors = new Map()
+  const anchorsOf = (file) => {
+    if (!anchors.has(file)) {
+      const seen = new Map(); const set = new Set()
+      for (const m of strip(fs.readFileSync(file, "utf8")).matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
+        const base = slug(m[1]); const n = seen.get(base) ?? 0
+        seen.set(base, n + 1); set.add(n ? `${base}-${n}` : base)
+      }
+      anchors.set(file, set)
+    }
+    return anchors.get(file)
+  }
   const check = (file) => {
-    const text = fs.readFileSync(file, "utf8").replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "")
-    for (const m of text.matchAll(/\]\(([^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
-      if (/^[a-z]+:/i.test(m[1])) continue
-      if (!fs.existsSync(path.resolve(path.dirname(file), m[1]))) out.push(`${path.relative(process.argv[1], file)} -> ${m[1]}`)
+    const text = strip(fs.readFileSync(file, "utf8"))
+    for (const m of text.matchAll(/\]\(([^)#\s]*)(?:#([^)\s]*))?\)/g)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(m[1])) continue
+      if (m[1] && !m[1].endsWith(".md")) continue
+      if (!m[1] && !m[2]) continue
+      const target = m[1] ? path.resolve(path.dirname(file), m[1]) : file
+      const rel = path.relative(root, file)
+      if (!fs.existsSync(target)) out.push(`${rel} -> ${m[1]}`)
+      else if (m[2] && !anchorsOf(target).has(decodeURIComponent(m[2]).toLowerCase())) out.push(`${rel} -> ${m[1]}#${m[2]} (no such heading)`)
     }
   }
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
     const p = path.join(dir, e.name)
     if (e.isDirectory()) walk(p); else if (p.endsWith(".md")) check(p)
   })
-  walk(path.join(process.argv[1], "skills"))
-  for (const f of ["README.md", "AGENTS.md"]) check(path.join(process.argv[1], f))
+  walk(path.join(root, "skills")); walk(path.join(root, "profiles"))
+  for (const f of ["README.md", "AGENTS.md", "CHANGELOG.md"]) check(path.join(root, f))
   console.log(out.join("\n"))' "$repo_root")
 if [[ -n "$broken_links" ]]; then
   while IFS= read -r link; do err "links" "broken relative link: $link"; done <<<"$broken_links"
 fi
+
+# Routing text must name skills and profiles that exist: backticked names in a SKILL.md description,
+# at the start of a Related Knowledge item, after `agent-kit:`, or before the word "skill".
+unknown_routes=$(node -e '
+  const fs = require("fs"); const path = require("path"); const out = []
+  const root = process.argv[1]
+  const known = new Set([...fs.readdirSync(path.join(root, "skills")), ...fs.readdirSync(path.join(root, "profiles"))])
+  const name = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
+  for (const skill of fs.readdirSync(path.join(root, "skills"))) {
+    const file = path.join(root, "skills", skill, "SKILL.md")
+    if (!fs.existsSync(file)) continue
+    const text = fs.readFileSync(file, "utf8")
+    const description = (text.match(/^description:\s*(.*)$/m) || [])[1] ?? ""
+    const related = (text.match(/^## Related Knowledge[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m) || [])[1] ?? ""
+    const tokens = [
+      ...description.matchAll(new RegExp("`(" + name + ")`", "g")),
+      ...related.matchAll(new RegExp("^\\s*[-*|]\\s*\\|?\\s*`(" + name + ")`", "gm")),
+      ...text.matchAll(new RegExp("agent-kit:(" + name + ")", "g")),
+      ...text.matchAll(new RegExp("`(" + name + ")` skill\\b", "g")),
+    ].map((m) => m[1])
+    for (const token of new Set(tokens)) if (!known.has(token)) out.push(`skills/${skill}/SKILL.md: ${token}`)
+  }
+  console.log(out.join("\n"))' "$repo_root")
+if [[ -n "$unknown_routes" ]]; then
+  while IFS= read -r route; do err "routing" "$route names a skill or profile that does not exist"; done <<<"$unknown_routes"
+fi
+
+# A reference over 100 lines starts with a Contents list. A warning until every long reference has one.
+for reference in "$repo_root"/skills/*/references/*.md; do
+  [[ -e "$reference" ]] || continue
+  if (( $(wc -l < "$reference") > 100 )) && ! grep -qiE '^#{1,3} (Table of )?Contents[[:space:]]*$' "$reference"; then
+    printf 'WARN: %s has over 100 lines and no Contents list.\n' "${reference#"$repo_root"/}" >&2
+  fi
+done
 
 # Code practice has one owner. Principle vocabulary elsewhere means a skill or
 # profile re-teaches it instead of pointing to `development`.

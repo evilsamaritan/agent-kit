@@ -1,6 +1,6 @@
 ---
 name: backend
-description: "Structure service runtime code. Use for request pipelines and middleware order, error mapping to transport codes, service wiring and dependency scopes, config validation, startup/shutdown mechanics, outbound-call defaults, and backend implementation or review."
+description: "Structure service runtime code. Use for request pipelines and middleware order, error mapping to transport codes, service wiring and dependency scopes, config validation, startup/shutdown mechanics, where outbound-call timeouts and retries are applied in code (policy values: reliability), and backend implementation or review."
 ---
 
 # Backend Service Patterns
@@ -18,7 +18,7 @@ How a request flows through a service, how errors reach the client, and how a se
 - Outbound-call defaults — where timeouts, retries, and breakers are placed in code
 
 **This skill does not cover:**
-- Module and service structure (layers, ports and adapters) → `architecture`; when wiring needs a container → `development` (mechanism rule)
+- Module and service structure (layers, ports and adapters) → `architecture`; when wiring needs a container → [`development`](../development/SKILL.md#practice) (a container is a mechanism and needs variation that exists)
 - HTTP/RPC contract design, idempotency keys, rate-limit headers → `api-design`
 - Auth (OAuth, JWT, sessions, authorization) → `auth`
 - Data access patterns, ORM, schema migrations → `database`; repository and unit of work → `architecture`
@@ -45,7 +45,7 @@ Does it apply to every request regardless of operation (identity, request ID, lo
 
 ### Service wiring
 
-- **One composition root.** `main` or a bootstrap module constructs clients, repositories, and handlers and passes them in; how dependencies arrive in domain code follows `development` rule 4.
+- **One composition root.** `main` or a bootstrap module constructs clients, repositories, and handlers and passes them in; how dependencies arrive in domain code follows [development](../development/SKILL.md#core-rules) (explicit dependencies).
 - **Name the scope of each dependency.** App lifetime (pools, clients), request scope (transaction, request ID, caller identity), transient (per call). A request-scoped value stored in an app-scoped object leaks between requests and between callers.
 - **Validate config at startup and fail fast.** Types, formats, and ranges, not just presence; never at request time; never echo secret values in the error.
 
@@ -57,10 +57,11 @@ Order is outermost-first; each layer wraps everything below it. The error mapper
 2. Request ID + trace context
 3. Error mapping (error → transport code and safe body)
 4. Logging (start / end / duration / status)
-5. Rate limiting — before authentication, so credential checks are protected
+5. Coarse rate limit per address or presented API key — before authentication, so credential checks are protected
 6. Authentication (identity)
-7. Body parsing / validation
-8. Business handler — authorization runs in the domain or service layer against the object (see `auth`); route-level permission middleware is only a coarse gate
+7. Per-identity rate limit (user, tenant) — needs the identity from step 6
+8. Body parsing / validation
+9. Business handler — authorization runs in the domain or service layer against the object (see `auth`); route-level permission middleware is only a coarse gate
 
 ### Error handling
 
@@ -74,7 +75,7 @@ Order is outermost-first; each layer wraps everything below it. The error mapper
 - **Shutdown order is the reverse.** On SIGTERM: fail readiness → wait for the load balancer or registry to deregister the instance → stop accepting connections and pause consumers → drain in-flight work under a deadline → flush buffers and commit offsets → close pools → exit. Force-exit when the deadline passes.
 - **Probe endpoints in code.** `/livez` answers from process state alone and makes no dependency calls; `/readyz` reports not-ready during startup and shutdown and checks only what this instance needs to serve. Policy (what each probe may check, drain budget against the orchestrator's grace period, why readiness must not fail on a shared downstream): `reliability`.
 
-### Outbound calls — defaults in code
+### Outbound calls — where they sit in code
 
 - **Every outbound call has a timeout.** Connect timeout short (about 1–3 s); total per-call budget derived from the caller's remaining deadline, which is propagated downstream.
 - **Retries, backoff, breakers, bulkheads** live in one client wrapper per dependency, not in handlers, and follow the `reliability` policy: retry only idempotent operations or those carrying an idempotency key, full-jitter backoff under a retry budget and the overall deadline, one retry layer, and no retry through an open breaker.
@@ -94,7 +95,7 @@ Exercise the changed operation, including one relevant failure: a dependency tim
 - **Big ball of main** — hundreds of lines of startup code with no `newDB` / `newRouter` / `newApp` factories.
 - **Middleware soup** — 20+ middlewares, ordering accidental, several of them logging.
 - **Error mapper inside the pipeline** — auth and validation errors escape as raw 500s or framework defaults.
-- **Catch-all translation** — every exception becomes one business error code; outages look like user mistakes (`development` rule 6).
+- **Catch-all translation** — every exception becomes one business error code; outages look like user mistakes ([development](../development/SKILL.md#core-rules): errors are not swallowed).
 - **Retry without idempotency** — retrying a POST that charges money.
 - **No shutdown hook** — SIGTERM kills the process mid-request; in-flight work disappears.
 

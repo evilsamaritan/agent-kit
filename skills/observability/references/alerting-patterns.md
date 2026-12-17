@@ -45,12 +45,12 @@ GOOD: Alert on success rate < 99.9%    (SLO violation)
 
 What deserves a page and the burn-rate thresholds are policy owned by `reliability`; the table and routing below are one way to wire that policy.
 
-| Severity | Response Time | Example | Action |
+| Severity | Response time | Example | Action |
 |----------|---------------|---------|--------|
-| Critical (P1) | Immediate (page on-call) | Service down, data loss risk | Wake someone up |
-| High (P2) | Within 1 hour | Error rate elevated but partial | Investigate promptly |
-| Warning (P3) | Next business day | Disk 80% full, lag growing | Schedule fix |
-| Info | No action needed | Deploy completed, scaling event | Record for context |
+| Critical (P1) | per `reliability` | Service down, data loss risk | Page on-call |
+| High (P2) | per `reliability` | Error rate elevated but partial | Investigate promptly |
+| Warning (P3) | per `reliability` | Disk 80% full, lag growing | Schedule fix |
+| Info | none | Deploy completed, scaling event | Record for context |
 
 ### Routing by Severity
 
@@ -61,7 +61,7 @@ route:
   routes:
     - matchers: ['severity="critical"']
       receiver: 'pagerduty-oncall'
-      repeat_interval: 5m
+      repeat_interval: 4h     # a short interval re-pages the same incident
     - matchers: ['severity="high"']
       receiver: 'slack-urgent'
       repeat_interval: 30m

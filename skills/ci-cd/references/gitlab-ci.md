@@ -13,11 +13,14 @@ Version-specific features are noted as such; check the documentation for your Gi
 - [Parent-Child Pipelines](#parent-child-pipelines)
 - [Multi-Project Pipelines](#multi-project-pipelines)
 - [Caching and Artifacts](#caching-and-artifacts)
+- [Monorepo Patterns](#monorepo-patterns)
 - [Environments and Deployment](#environments-and-deployment)
+- [Review Apps](#review-apps)
 - [Security Scanning](#security-scanning)
 - [Variables and Secrets](#variables-and-secrets)
 - [Runners](#runners)
 - [Anti-Patterns](#anti-patterns)
+- [Volatile facts](#volatile-facts)
 
 ---
 
@@ -57,27 +60,6 @@ lint:
     policy: pull
 ```
 
-### Job keywords reference
-
-| Keyword | Purpose |
-|---------|---------|
-| `stage` | Assign job to a stage |
-| `script` | Commands to execute |
-| `image` | Docker image for the job |
-| `services` | Sidecar containers (e.g., databases) |
-| `variables` | Job-scoped environment variables |
-| `rules` | Conditional execution logic (replaces `only`/`except`) |
-| `needs` | DAG dependencies, enables out-of-stage execution |
-| `cache` | Persist files between jobs for speed |
-| `artifacts` | Pass files between jobs, store build output |
-| `environment` | Link job to a deployment environment |
-| `trigger` | Start a downstream (child or multi-project) pipeline |
-| `extends` | Inherit configuration from another job |
-| `parallel` | Run multiple instances of the same job |
-| `timeout` | Override default job timeout |
-| `allow_failure` | Job failure does not block pipeline |
-| `interruptible` | Cancel job when newer pipeline starts |
-
 ---
 
 ## Stages vs DAG
@@ -89,7 +71,7 @@ Pipeline execution model?
 └── Mixed → stages for broad ordering + needs for specific cross-stage deps
 ```
 
-Stages run in order; every job in a stage finishes before the next stage starts. `needs:` lets a job start as soon as its listed jobs finish, skipping stage barriers, which shortens pipelines with independent branches.
+`needs:` lets a job start as soon as its listed jobs finish, skipping stage barriers.
 
 ```yaml
 test-backend:
@@ -113,24 +95,7 @@ test-fast:
 
 `rules:` replaces the deprecated `only:` / `except:` keywords. Rules are evaluated top-down; the first match wins.
 
-### Condition keywords
-
-| Keyword | Matches when |
-|---------|-------------|
-| `rules:if` | CI/CD variable expression is true |
-| `rules:changes` | Listed files changed compared to previous commit |
-| `rules:exists` | Listed files exist in the repository |
-| `rules:when` | Controls job scheduling: `on_success`, `manual`, `delayed`, `always`, `never` |
-
-### Common predefined variables
-
-| Variable | Value |
-|----------|-------|
-| `$CI_PIPELINE_SOURCE` | `push`, `merge_request_event`, `schedule`, `api`, `trigger` |
-| `$CI_COMMIT_BRANCH` | Branch name (not set on tag pipelines) |
-| `$CI_MERGE_REQUEST_IID` | MR number (only set in MR pipelines) |
-| `$CI_COMMIT_TAG` | Tag name (only set on tag pipelines) |
-| `$CI_DEFAULT_BRANCH` | The project's default branch (usually `main`) |
+`rules:if` tests a variable expression, `rules:changes` and `rules:exists` test files, and `rules:when` sets scheduling (`on_success`, `manual`, `delayed`, `always`, `never`). `$CI_COMMIT_BRANCH` is not set on tag pipelines, `$CI_COMMIT_TAG` only on tag pipelines, and `$CI_MERGE_REQUEST_IID` only in MR pipelines.
 
 ### Rules examples
 
@@ -171,56 +136,11 @@ With no previous commit to compare, `rules:changes` evaluates true on a first pu
 
 ### include
 
-Load external YAML configurations into the pipeline.
-
-```yaml
-include:
-  # Same repository
-  - local: .gitlab/ci/build.yml
-
-  # Another GitLab project (versioned)
-  - project: my-group/shared-ci
-    ref: v2.1.0
-    file: templates/node-build.yml
-
-  # Remote URL
-  - remote: https://example.com/shared-pipeline.yml
-
-  # GitLab built-in templates
-  - template: Security/SAST.gitlab-ci.yml
-
-  # CI/CD Catalog component
-  - component: gitlab.com/my-group/my-component/build@v1.0.0
-    inputs:
-      node_version: "24"
-```
+`include` loads YAML from `local:`, `project:` (pin a `ref:`), `remote:`, built-in `template:` files, or a catalog `component:` (pin a version).
 
 ### extends
 
-Inherit and override job configuration within the same file. Uses deep merge: arrays are replaced, hashes are merged.
-
-```yaml
-.base-test:
-  image: node:24-alpine
-  cache:
-    key:
-      files: [package-lock.json]
-    paths: [.npm/]
-  before_script:
-    - npm ci --cache .npm
-
-unit-test:
-  extends: .base-test
-  script: npm test
-
-integration-test:
-  extends: .base-test
-  script: npm run test:integration
-  services:
-    - postgres:16-alpine
-```
-
-Jobs prefixed with `.` are hidden (not executed directly) and serve as templates.
+`extends` inherits and overrides job configuration with a deep merge: arrays are replaced, hashes are merged. Jobs prefixed with `.` are hidden templates.
 
 ### !reference
 
@@ -327,15 +247,9 @@ The user who created the upstream pipeline needs at least Developer access to th
 
 ## Caching and Artifacts
 
-### Cache vs artifacts decision
+### Cache vs artifacts
 
-| | Cache | Artifacts |
-|--|-------|-----------|
-| **Purpose** | Speed up jobs by reusing downloaded dependencies | Pass files between jobs in the same pipeline |
-| **Guarantee** | Best-effort, not guaranteed | Guaranteed within the pipeline |
-| **Storage** | Runner local, S3/GCS if configured | GitLab artifact storage |
-| **Scope** | Across pipelines | Within a pipeline (and downloadable) |
-| **Expire** | Controlled by `cache:` TTL | Controlled by `artifacts:expire_in` |
+Cache is best-effort and speeds up jobs across pipelines; artifacts are guaranteed within the pipeline and pass files between jobs.
 
 ### Cache configuration
 
@@ -348,10 +262,7 @@ build:
         - package-lock.json
     paths:
       - .npm/
-    # policy: pull-push (default) — download at start, upload at end
-    # policy: pull — only download (read-only, faster for test jobs)
-    # policy: push — only upload (for jobs that populate cache)
-    policy: pull-push
+    policy: pull-push   # pull for read-only jobs (tests, lint); push for jobs that only populate the cache
 ```
 
 **Key by lockfile.** The default is a lockfile-derived key, so branches share one cache. Add a branch prefix only when branches diverge in dependencies often enough that sharing causes churn. The prefix gives one cache per branch and lockfile, with no automatic fallback, so a new branch starts cold unless you add `fallback_keys` (literal keys, for example the default branch's):
@@ -369,24 +280,7 @@ Omit the prefix to share one lockfile-keyed cache across branches.
 
 ### Artifacts
 
-```yaml
-build:
-  script: npm run build
-  artifacts:
-    paths:
-      - dist/
-    expire_in: 7 days      # always set an expiry to prevent storage bloat
-    when: on_success        # on_success (default) | on_failure | always
-
-test:
-  needs: [build]           # downloads build artifacts automatically
-  script: npm test
-  artifacts:
-    reports:
-      junit: test-results.xml   # parsed by GitLab for MR test summary
-    when: always
-    expire_in: 30 days
-```
+Always set `artifacts:expire_in` to prevent storage bloat. `artifacts:when` defaults to `on_success`; use `always` for test reports (`reports: junit:`), which GitLab parses for the MR test summary. A job with `needs: [build]` downloads that job's artifacts automatically.
 
 ### Distributed cache
 
@@ -465,10 +359,10 @@ GitLab provides built-in security scanners via includeable CI templates. Availab
 | Scanner | Template | What it scans | When to run |
 |---------|----------|---------------|-------------|
 | SAST | `Security/SAST.gitlab-ci.yml` | Source code for logic flaws | Every push |
-| Advanced SAST | `Security/Advanced-SAST.gitlab-ci.yml` | Cross-file, deeper analysis (Ultimate) | Every push |
+| Advanced SAST | `Security/Advanced-SAST.gitlab-ci.yml` | Cross-file, deeper analysis (tier: [Volatile facts](#volatile-facts)) | Every push |
 | DAST | `Security/DAST.gitlab-ci.yml` | Running application endpoints | Against deployed review/staging app |
 | Container Scanning | `Security/Container-Scanning.gitlab-ci.yml` | Image OS packages and libraries | After image build |
-| Dependency Scanning | `Jobs/Dependency-Scanning.v2.gitlab-ci.yml` (SBOM-based; the legacy `Security/` template is superseded) | Known CVEs in project dependencies; license data via SBOM-based scanning | Every push |
+| Dependency Scanning | `Jobs/Dependency-Scanning.v2.gitlab-ci.yml` (SBOM-based; see [Volatile facts](#volatile-facts)) | Known CVEs in project dependencies; license data via SBOM-based scanning | Every push |
 | Secret Detection | `Security/Secret-Detection.gitlab-ci.yml` | Leaked credentials in code history | Every push |
 | Infrastructure IaC Scanning | `Security/SAST-IaC.gitlab-ci.yml` | Terraform, Kubernetes, CloudFormation | Every push |
 
@@ -510,21 +404,7 @@ Custom scanners must output in [GitLab's security report schema](https://docs.gi
 
 ## Variables and Secrets
 
-### Variable scopes
-
-| Scope | Where defined | Accessible in |
-|-------|--------------|---------------|
-| Instance | Admin > CI/CD > Variables | All projects |
-| Group | Group > Settings > CI/CD > Variables | All projects in group |
-| Project | Project > Settings > CI/CD > Variables | That project |
-| Job | `.gitlab-ci.yml` `variables:` block | That job only |
-
-### Variable options
-
-- **Protected**: only available to jobs running on protected branches/tags
-- **Masked**: value hidden in job logs (must be a single-line string)
-- **Expanded**: controls whether `$VAR` references inside values are expanded
-- **Environment-scoped**: available only in jobs targeting a specific environment name
+Variables are defined at instance, group, project, or job level. Options: **protected** (only on protected branches and tags), **masked** (hidden in logs; single-line values only), **expanded** (whether `$VAR` inside values expands), **environment-scoped**.
 
 ### Defining variables in .gitlab-ci.yml
 
@@ -560,50 +440,13 @@ job:
 
 GitLab authenticates to Vault using a short-lived JWT (OIDC). No long-lived Vault tokens stored in GitLab.
 
-### External secrets: AWS Secrets Manager
+### Other secret managers
 
-```yaml
-job:
-  id_tokens:
-    AWS_ID_TOKEN:                 # default token name for aws_secrets_manager
-      aud: https://gitlab.example.com
-  variables:
-    AWS_ROLE_ARN: arn:aws:iam::123456789012:role/gitlab-secrets-reader
-    AWS_REGION: us-east-1
-  secrets:
-    DB_PASSWORD:
-      aws_secrets_manager:
-        secret_id: production/db/password
-  script:
-    - ./deploy.sh
-```
-
-AWS OIDC authentication requires an IAM OIDC identity provider and role configured for the GitLab project's token claims. `aws_secrets_manager` is generally available since GitLab 18.3; older versions need another route (for example OIDC role assumption plus the AWS CLI).
-
-### External secrets: Google Cloud Secret Manager
-
-```yaml
-job:
-  id_tokens:
-    GCP_ID_TOKEN:
-      aud: https://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID
-  secrets:
-    API_KEY:
-      gcp_secret_manager:
-        name: my-api-key
-        version: 3       # pin a version; omitting it uses the latest
-      token: $GCP_ID_TOKEN
-```
+AWS Secrets Manager (`secrets: <NAME>: aws_secrets_manager: secret_id`, with an `AWS_ID_TOKEN` token, an IAM OIDC provider, and `AWS_ROLE_ARN`) and Google Cloud Secret Manager (`gcp_secret_manager: name`, `version` pinned, with a `GCP_ID_TOKEN` token) follow the same `id_tokens` plus `secrets:` shape as the Vault example. Availability by GitLab version: [Volatile facts](#volatile-facts).
 
 ---
 
 ## Runners
-
-| Type | Use |
-|------|-----|
-| Shared (instance) | General workloads |
-| Group | Team-specific tooling or credentials |
-| Project | Specialized hardware, isolated secrets |
 
 Executors: `docker` (clean environment per job; the default choice), `kubernetes` (scalable pools), `shell` (no isolation; runs as the runner user), autoscaling executors for cloud VMs. Select runners with `tags:`; a job runs only on a runner that has all its tags. Set `timeout:` per job and `interruptible: true` on jobs that newer pipelines may cancel.
 
@@ -618,12 +461,9 @@ Executors: `docker` (clean environment per job; the default choice), `kubernetes
 | Cache key without lockfile hash | Stale dependencies silently used | `key.files: [lockfile]` |
 | `policy: pull-push` on read-only jobs | Unnecessary cache upload on every test job | `policy: pull` on test/lint jobs |
 | No `artifacts:expire_in` | Storage quota consumed by old artifacts | Set `expire_in: 7 days` or appropriate retention |
-| Hardcoded secrets in `.gitlab-ci.yml` | Credentials committed to version control | Use CI/CD project variables or external secrets |
 | Sequential stages for independent jobs | Longer wall-clock time | Use `needs:` for DAG execution |
 | `strategy: depend` omitted on critical triggers | Parent pipeline passes even if child fails | Add `strategy: depend` when child failure should block parent |
 | No `when: manual` + protected environments | Any developer can trigger production deploy | Protected environments with required approvals |
-| No `timeout:` on jobs | Hung jobs hold runners indefinitely | Set per-job timeout |
-| `latest` image tag in jobs | Non-reproducible | Pin image tags, and digests for release jobs |
 | Downloading all artifacts in DAG | Slow job startup when only some artifacts needed | Specify `artifacts: false` in `needs:` when files not required |
 | Storing secrets as masked variables for multi-line values | GitLab masking only works on single-line values | Use external secrets manager for multi-line secrets |
 | Skipping security templates to save time | Vulnerabilities reach production undetected | Run SAST and Secret Detection on every push (they are fast) |
@@ -637,3 +477,13 @@ Executors: `docker` (clean environment per job; the default choice), `kubernetes
 - GitLab CI YAML reference: https://docs.gitlab.com/ci/yaml/
 - CI/CD components: https://docs.gitlab.com/ci/components/
 - External secrets: https://docs.gitlab.com/ci/secrets/
+
+---
+
+## Volatile facts
+
+Unverified: the source text carried no date. Check the documentation for your GitLab version and plan.
+
+- `aws_secrets_manager` secrets are generally available since GitLab 18.3; older versions need another route (for example OIDC role assumption plus the AWS CLI).
+- Advanced SAST is an Ultimate-tier scanner.
+- `Jobs/Dependency-Scanning.v2.gitlab-ci.yml` is the SBOM-based template; the legacy `Security/` dependency-scanning template is superseded.

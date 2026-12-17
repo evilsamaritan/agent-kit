@@ -14,7 +14,7 @@ Determine the provider, its SDK version, and the pinned provider API version fro
 - **Prices are computed on the server**, and before fulfilment the paid amount, currency, and order id are checked against your own records.
 - **Every payment mutation (charge, capture, refund, plan change) carries an idempotency key derived from the intent** — order id, refund id, change id supplied by your system — never from time or randomness per attempt. Pattern owner: `message-queues` → [idempotency-patterns.md](../message-queues/references/idempotency-patterns.md).
 - **Webhooks: verify the signature on the raw body, claim the event id, acknowledge fast, process from a queue.** Contract: `api-design` → [rest-patterns.md](../api-design/references/rest-patterns.md#webhooks).
-- **Unknown provider events and statuses are explicit.** Unhandled event types are logged and acknowledged; an unmapped status is an error or an explicit `unknown` the caller must handle — never a default to "failed" or "succeeded" (`development` rule 2).
+- **Unknown provider events and statuses are explicit.** Unhandled event types are logged and acknowledged; an unmapped status is an error or an explicit `unknown` the caller must handle — never a default to "failed" or "succeeded" ([`development`](../development/SKILL.md#core-rules): dispatch over a family is exhaustive, no silent default).
 - **Money is an integer in minor units plus a currency code**, with the exponent taken from ISO 4217 data, never a hand-kept list or floating point.
 
 ---
@@ -127,15 +127,9 @@ Payment-page scripts are an attack path even with hosted fields: keep an invento
 
 | Anti-Pattern | Why It Fails | Correct Approach |
 |-------------|-------------|-----------------|
-| Fulfilling on the client's success redirect | Users skip payment; redirects get lost | Fulfil from a verified server-side event |
-| Unknown event or status defaulting to "failed" | A new provider event triggers failure flows | Explicit ignore for events; error or `unknown` for statuses |
-| Check, process, then record for webhooks | Parallel deliveries fulfil twice | Claim the event id first, process idempotently |
-| Fulfilling without checking amount and currency | Underpayment or wrong currency is accepted | Compare against your order before fulfilment |
 | Provider SDK types throughout domain code | Every provider change touches the domain | One payments module with your own types |
 | Adapter registry for a single provider | Abstraction with no second implementation | Add capability interfaces when a second provider is committed |
-| Time-based idempotency keys | A retry gets a new key and charges twice | Keys from the intent (order, refund, change id) |
 | One refund per order with an overwritten amount | Second partial refund rejected; totals wrong | Refund records and computed refundable amount |
-| Floating-point or `× 100` money | Wrong for 0- and 3-decimal currencies; rounding drift | Integer minor units, ISO 4217 exponent |
 | Hand-built dunning on top of provider billing | Duplicate emails and retries | Provider retry settings; your code controls access |
 | No reconciliation | Drift between provider and ledger goes unnoticed | Daily automated reconciliation |
 
@@ -158,6 +152,6 @@ Payment-page scripts are an attack path even with hosted fields: keep an invento
 
 - [payment-patterns.md](references/payment-patterns.md) — integration module and capability interfaces, event mapping, webhook processing, refunds, money, saved methods, reconciliation, disputes
 - [stripe-patterns.md](references/stripe-patterns.md) — worked provider example: API version pinning, payment and subscription flows, webhooks, testing
-- [provider-comparison.md](references/provider-comparison.md) — provider short-lists by path and region (dated)
+- [provider-comparison.md](references/provider-comparison.md) — provider short-lists by path and region (volatile)
 - [store-billing.md](references/store-billing.md) — entitlement server, receipt/token verification, restore purchases, store notifications and refunds
 - [regulatory-and-rails.md](references/regulatory-and-rails.md) — PCI DSS levels and SAQ eligibility, SCA regions and thresholds, PSD3/PSR status, bank and instant rails (dated)

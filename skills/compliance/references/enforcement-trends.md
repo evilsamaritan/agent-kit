@@ -4,6 +4,14 @@ Volatile enforcement data: dates, fines, regulatory status. SKILL.md states no d
 
 Checked: October 2026. Review by: January 2027. Rule for agents: before stating any deadline or fine, check the regulation's current status; this file can be stale. Items marked "not re-verified" were not checked against a primary source in the October 2026 update.
 
+## Contents
+
+- [GDPR Enforcement](#gdpr-enforcement)
+- [EU AI Act: Key Dates](#eu-ai-act-key-dates)
+- [Cross-Border Transfer Developments](#cross-border-transfer-developments-not-re-verified-unless-a-source-is-named)
+- [Children's Privacy](#childrens-privacy-2025-2026)
+- [Privacy Standards](#privacy-standards-not-re-verified)
+
 ---
 
 ## GDPR Enforcement
@@ -88,14 +96,3 @@ The adoption dates come from Council and Parliament announcements. The applicati
 - **ISO 27701:2025 (Oct 2025):** major revision — now standalone (no ISO 27001 prerequisite), 3-year transition to Oct 2028
 - **NIST Privacy Framework:** under review (April 2025), aligning with Cybersecurity Framework 2.0
 - **Evidence-based accountability:** auditors and regulators now expect operational evidence (automated data maps, DPIAs, AI risk assessments), not just policies
-
----
-
-## Trend Summary
-
-1. Enforcement is broadening (beyond Big Tech) and accelerating
-2. AI governance is the fastest-growing compliance domain
-3. Data sovereignty is replacing borderless data flows as the default
-4. Children's privacy regulations are expanding globally
-5. Compliance is shifting from policy-based to evidence-based accountability
-6. Cross-border transfer mechanisms are fragmenting by jurisdiction

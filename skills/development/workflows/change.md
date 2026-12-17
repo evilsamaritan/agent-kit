@@ -16,7 +16,7 @@ Use this workflow to build a feature, fix a bug, refactor, or migrate code. Each
 
 1. State the outcome and how it will be verified.
 2. Follow the affected call and data paths in code: entry point, owner of the state and rules, consumers, recovery paths. Folder names and file names are hints, not evidence.
-3. Note existing mechanisms that already do something similar; a second one is almost always wrong.
+3. Apply [before writing](../references/readability.md#before-writing). Check the existing operation with a real example and a boundary case. Reuse it when the contracts match.
 
 Pick the mode:
 
@@ -24,7 +24,7 @@ Pick the mode:
 |---|---|---|
 | Build | new behavior | code and tests at the owner |
 | Fix | a defect report, failing check, or trace | a reproduction, the cause corrected at its owner, a regression check, a note on siblings |
-| Refactor | structure changes, behavior does not | the diff plus evidence that behavior is identical |
+| Refactor | structure changes, behavior does not | restructure what the change writes with the [move procedure](../references/moves.md); a separate design problem goes to [refactoring](../../refactoring/SKILL.md) |
 | Migrate | a contract or dependency changes upstream | reversible steps with breaking points marked |
 
 ### Fix: reproduce before changing
@@ -47,7 +47,7 @@ Before the first edit, write down — in the plan or the working notes:
 - every family the change branches on or adds a member to, and whether it is open or closed (decision tree in SKILL.md), with the evidence;
 - assumptions that would change the structure if wrong, such as "the set of providers grows" or "one session per user".
 
-**G1 — home before writing.** When the change adds a declaration (type, function, class, constant, error code) or a file, write the placement table before the first edit:
+**G1 — home before writing.** Write the placement table before the first edit when the change adds a file, a folder, an exported declaration, or a declaration whose concept differs from its file's. For one private declaration in its obvious home, name the home in one sentence. A change that adds none of these skips the table. The table looks like this:
 
 ```text
 | Declaration        | Concept       | Home                                   | Why                                         |
@@ -57,19 +57,13 @@ Before the first edit, write down — in the plan or the working notes:
 | startRefund        | order         | src/orders/order.ts (existing file)    | the order's operation that creates a refund |
 ```
 
-The home is an existing file, a new file, or a new folder. Choose it by running the [container check](../references/organization.md#container-check) on the candidate: if writing there would fail a test, the home is a new file or folder, and creating it is the first step. No table, no edit. A change that adds no declarations skips the table.
+The home is an existing file, a new file, or a new folder. Choose it by running the [container check](../references/organization.md#container-check) on the candidate: if writing there would fail a test, the home is a new file or folder, and creating it is the first step.
 
-Ask about an assumption only when it changes scope, a public contract, or a hard-to-reverse decision and the code cannot answer it. Otherwise proceed and report it.
+Ask about an assumption only when it changes scope, a public contract, or a hard-to-reverse decision and the code cannot answer it. Otherwise proceed and report it. When the requirements conflict or are missing and the code cannot settle them, use [grill-me](../../grill-me/SKILL.md) before the first edit.
 
 ## 3. Choose the response
 
-Use the proportion table in SKILL.md ("Proportion"):
-
-- fits an existing owner and seam → make the change;
-- the owner has no place for it, or the change would extend a core-rule violation → restructure first as a separate behavior-preserving step ([refactoring.md](../references/refactoring.md));
-- the file or folder it adds to already mixes concepts → the new piece gets a home of its own; the rest of the container goes into the report ([how far a change restructures](../references/organization.md#how-far-a-change-restructures));
-- crosses another module's contract, state ownership, or a persisted format → options with cost now, cost later, reversibility ([proportion.md](../references/proportion.md#presenting-options));
-- the second fix of the same kind → find the shared cause first.
+Respond by the [proportion table](../SKILL.md#proportion); the cues for each row and the option format are in [proportion.md](../references/proportion.md). A restructuring step follows the [move procedure](../references/moves.md); how far it goes is in [how far a change restructures](../references/organization.md#how-far-a-change-restructures).
 
 ## 4. Implement
 
@@ -78,10 +72,9 @@ Use the proportion table in SKILL.md ("Proportion"):
 - Follow local conventions; do not copy a local pattern that breaks a core rule — note it for the report.
 - Keep the diff to the task. Cleanup the task does not need is proposed, not done.
 
-**G2 — container check after each portion.** Write in portions: one concept's declarations, one function, one file. After each portion, before the next, run the [container check](../references/organization.md#container-check) on the file and the folder you just wrote into — list the declarations, group them by the concept they name, read the folder's files against its phrase — and write one line in the working notes:
+**G2 — container check after each portion.** Write in portions: one concept's declarations, one function, one file. After each portion, before the next, run the [container check](../references/organization.md#container-check) on the file and the folder you just wrote into — list the declarations, group them by the concept they name, read the folder's files against its phrase. Note a line only when the check finds a new concept or role:
 
 ```text
-G2 src/refunds/refund.ts: ok — only refund
 G2 src/orders/order.ts: refund types appeared → restructure into src/refunds/refund.ts
 ```
 
@@ -90,9 +83,11 @@ When the line says restructure, do it now: a separate behavior-preserving step, 
 ## 5. Verify
 
 - Run what can be run: tests, type checks, linters, and the changed behavior itself the way its consumer meets it. The zone skill says how in its environment.
+- New logic gets a test that fails when it breaks, and each new or changed test is watched failing once: [test rubric](../../testing/SKILL.md#ai-generated-tests--review-rubric). In a fix, the reproduction is this check.
 - If a family changed, run an [extension trace](trace.md).
-- Recheck the core rules against the finished diff, not against the plan.
-- **G3 — container evidence.** For every folder the change touched: its files and its phrase. For every file it touched: its top-level declarations grouped by concept, and its one-line description. Gather them from the code as it is now (listing, outline, search), not from the plan. A failure is fixed before reporting, or reported as a known violation with its reason.
+- Read the finished change as a caller using [after writing](../references/readability.md#after-writing). Simplify what you just wrote, recheck affected behavior and review the result against the core rules.
+- For each pattern, cache, or layer the change adds, check its [failure signals](../references/collaboration.md#pattern-failure-signals) and the [anti-pattern table](../../refactoring/references/smells.md#when-several-smells-form-an-anti-pattern).
+- **G3 — container evidence.** For every folder that gained a file and every file that gained a declaration: the folder's files and phrase, the file's top-level declarations grouped by concept and its one-line description. For other touched containers, one line: "unchanged structure". Gather them from the code as it is now (listing, outline, search), not from the plan. A failure is fixed before reporting, or reported as a known violation with its reason.
 
 ## 6. Report
 
@@ -101,3 +96,4 @@ When the line says restructure, do it now: a separate behavior-preserving step, 
 3. The placement table (G1), when the change added declarations, and the container evidence (G3).
 4. Verification run, and what could not be run.
 5. Assumptions, local core-rule violations found but not fixed, follow-ups.
+6. Not built on purpose: each option or variant left out, one line with the trigger that would justify it (`Not built: pause and resume — add when the countdown must survive navigation`).
