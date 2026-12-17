@@ -23,7 +23,7 @@ Use this reference when restructuring code before or during a change, when a con
 
 - Behavior-preserving, and verified as such before the feature step starts.
 - A separate step (ideally a separate commit) so the feature diff stays readable.
-- Bounded by what the change writes ([how far a change restructures](organization.md#how-far-a-change-restructures)). The moment it changes another module's contract, it is no longer preparatory — it is a decision with options ([proportion.md](proportion.md#presenting-options)).
+- A preparatory move is bounded by what the change writes ([how far a change restructures](organization.md#how-far-a-change-restructures)); a slice of an audit's move table is bounded by the table the task or owner approved. The moment it changes another module's contract, it is no longer preparatory — it is a decision with options ([proportion.md](proportion.md#presenting-options)).
 - Justified by the change at hand. Cleanup the task does not need is proposed, not done.
 
 ## The moves

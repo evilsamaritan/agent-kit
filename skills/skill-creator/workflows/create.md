@@ -4,7 +4,7 @@
 
 Before gathering requirements, determine the skill's taxonomy class:
 
-1. **Mode**: kit authoring (inside the Agent Kit repository) or project skill (see SKILL.md Critical Rule 1). The mode decides the target directory and the validation.
+1. **Mode**: kit authoring (inside the Agent Kit repository) or project skill (see [SKILL.md](../SKILL.md#rules): know the mode before writing). The mode decides the target directory and the validation.
 2. **Class**: broad / specialized / regulatory knowledge, or meta. If the request is behavioral role content, route to `agent-creator` and its role-templates instead of creating a skill.
 
 Classification decision tree:

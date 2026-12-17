@@ -39,7 +39,7 @@ Language rule: add the language skill when the kit has one (`javascript`, `pytho
 | Delivery infrastructure / devops | devops | the container, CI, orchestration, and release knowledge actually used |
 | Reliability / sre | sre | reliability; observability and performance when in scope |
 
-Developer rows: add `refactoring` for an agent that owns restructuring (the profile's default composition carries it; an explicit `skills` list replaces defaults). Each row is a ceiling, not a target: every listed skill is read in full into each spawn, so start from the first few and add on a failure you can name.
+Developer rows: add `refactoring` for an agent that owns restructuring (the profile's default composition carries it; an explicit `skills` list replaces defaults). Each row is a ceiling, not a target: every listed skill is read in full into each spawn, so start from the first three and add on a failure you can name.
 
 ## Project shapes
 

@@ -1,6 +1,6 @@
 ---
 name: observability
-description: "Instrument and investigate systems. Use for metrics, logs, distributed tracing, alert rules, telemetry pipelines and collectors, log redaction, and continuous-profiling or eBPF collection."
+description: "Instrument and investigate systems. Use for metrics, logs, distributed tracing, alert rules, telemetry pipelines and collectors, log redaction, and continuous-profiling or eBPF collection. Profiling method and bottleneck analysis: performance."
 ---
 
 # Observability

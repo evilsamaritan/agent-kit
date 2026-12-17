@@ -1,6 +1,6 @@
 ---
 name: seo
-description: "Implement SEO (search engine optimization) for web pages: titles and meta descriptions, canonical URLs, Open Graph, JSON-LD structured data, robots.txt, sitemaps, hreflang, indexing and crawlability, AI crawlers. Not in-app search (search), not rendering performance (performance), not locale routing (i18n)."
+description: "Implement SEO (search engine optimization) for web pages. Use for titles and meta descriptions, canonical URLs, Open Graph, JSON-LD structured data, robots.txt, sitemaps, hreflang, indexing and crawlability, AI crawlers. Not in-app search (search), not rendering performance (performance), not locale routing (i18n)."
 ---
 
 # SEO

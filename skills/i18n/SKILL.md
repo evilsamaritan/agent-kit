@@ -1,6 +1,6 @@
 ---
 name: i18n
-description: "Implement internationalization and localization (i18n, l10n): message catalogs, ICU plurals and select, locale negotiation and routing, RTL and bidi text, date/number/currency formatting, translation workflows. JavaScript Intl details are in a reference; hreflang is in seo, layout properties in css."
+description: "Implement internationalization and localization (i18n, l10n). Use for message catalogs, ICU plurals and select, locale negotiation and routing, RTL and bidi text, date/number/currency formatting, translation workflows. JavaScript Intl details are in a reference; hreflang is in seo, layout properties in css."
 ---
 
 # Internationalization

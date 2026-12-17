@@ -72,9 +72,9 @@ Start a new Codex task after installation so the plugin skills enter the session
 
 Installing the plugin exposes skills and profile recipes. It does not register profession agents. Project agents are optional: the main session can use skills directly.
 
-## Upgrading from 3.x
+## Upgrading
 
-See [Upgrading to 4.0](CHANGELOG.md#upgrading-to-40). Ask `agent-creator` to migrate the project; `materialize-agents.mjs --dry-run` shows what each agent gains or loses.
+From 4.x: see the breaking changes in [5.0.0](CHANGELOG.md#500), then regenerate project agents. From 3.x: see [Upgrading to 4.0](CHANGELOG.md#upgrading-to-40). Ask `agent-creator` to migrate the project; `materialize-agents.mjs --dry-run` shows what each agent gains or loses.
 
 ## Configure agents for a project
 
@@ -100,7 +100,7 @@ Use a developer responsible for the backend, with Rust, database, and API knowle
     {
       "name": "tester",
       "profile": "tester",
-      "skills": ["testing", "rust"],
+      "skills": ["testing", "development", "rust"],
       "runtimes": ["claude", "codex"]
     }
   ]

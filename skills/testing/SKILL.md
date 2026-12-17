@@ -1,6 +1,6 @@
 ---
 name: testing
-description: "Write, design or review tests. Use for writing or adding tests for a change, TDD, unit/integration/e2e/contract strategy, fixtures, mocks, flake diagnosis, coverage, property-based and fuzz testing, and regression cases."
+description: "Write, design or review tests. Use for writing or adding tests for a change, TDD, unit/integration/e2e/contract strategy, fixtures, mocks, flake diagnosis, coverage, property-based and fuzz testing, and regression cases. Defect review of a change is review; test code structure follows development."
 ---
 
 # Testing
@@ -169,7 +169,7 @@ A test must fail when the logic it covers breaks. New logic with a branch, loop,
 
 ## Context adaptation
 
-**As implementer:** write tests alongside the code. Failing test first if you can, otherwise immediately after. A change with new logic ships with its tests.
+**As implementer:** write tests alongside the code. Failing test first if you can, otherwise immediately after. A change with new logic ships with its tests. Fixtures, helpers and doubles are code: the core rules of `development` apply to them.
 
 **As reviewer:** check that tests would fail if the code were broken, using the rubric above.
 

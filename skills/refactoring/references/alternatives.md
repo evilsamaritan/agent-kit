@@ -5,7 +5,9 @@ behavior. Choose by what must vary independently. The [collaboration guide](../.
 owns how the patterns work. This comparison tests whether introducing, retaining or removing one helps.
 
 Start from the signal you see in code. A pattern is a candidate only when the cheaper shape in the last column fails
-for a case you can name. [Worked choices](#worked-choices) show the cheaper shape winning.
+for a case you can name. Placing a variant's knowledge on the variant, and registering each variant once at the
+composition root, need no such case ([variation](../../development/references/variation.md)). [Worked choices](#worked-choices)
+show the cheaper shape winning.
 
 ## Contents
 

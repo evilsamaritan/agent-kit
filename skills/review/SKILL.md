@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Find defects and regressions in a code change, proposed implementation or existing feature: bugs, broken contracts, missing failure coverage. Use when asked for a code review, a focused audit or a recheck of findings. Read-only. Send design assessment to refactoring and system design to architecture."
+description: "Find defects and regressions in a code change, proposed implementation or existing feature: bugs, broken contracts, missing failure coverage. Use when asked for a code review, a focused audit or a recheck of findings. Read-only. Send design assessment to development critique (one diff) or refactoring (existing code), and system design to architecture."
 argument-hint: "[change|proposal|audit|verify] [target] [focus]"
 ---
 

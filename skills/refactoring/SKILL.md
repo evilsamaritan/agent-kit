@@ -1,6 +1,6 @@
 ---
 name: refactoring
-description: "Find design problems and code smells, plan improvements, simplify code or verify a refactor without changing behavior. Use when deciding what to extract, inline, move, rename, split, combine, deduplicate or leave alone; its review mode assesses design, not defects. Not where new files and folders go (development organize). Use review for bugs and development for ordinary implementation."
+description: "Find design problems and code smells, plan improvements, simplify code or verify a refactor without changing behavior. Use when deciding what to extract, inline, move, rename, split, combine, deduplicate or leave alone; its review mode assesses the design of existing code, not defects; the structure of one diff is development critique. Not where new files and folders go (development organize). Use review for bugs and development for ordinary implementation."
 argument-hint: "[review|plan|apply|verify] [target]"
 ---
 

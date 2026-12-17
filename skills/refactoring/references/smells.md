@@ -32,7 +32,7 @@ asks for. Counts alone are not cues.
 | An extracted helper needs most of the caller's locals, or returns several of them. | The block was not separable yet: split temporaries, form the missing value or keep the block. | Long parameter list |
 | A boolean or string argument picks which job runs (`save(doc, true)`, `set("width", v)`). | Does each caller already know which job it wants? | Long parameter list |
 | The same two or three values travel through several signatures (`start, end`; `amount, currency`). | Do they validate and change together? | Data clumps, Primitive obsession |
-| A kind or type test outside the decoder or factory (`kind ===`, `instanceof`, `switch (x.type)`). | Does another operation branch on the same family? | Switch statements |
+| A kind or type test outside the decoder or factory (`kind ===`, `instanceof`, `switch (x.type)`). | Is the family closed (one exhaustive decision at its owner)? If it is open, one branch in a consumer already breaks [`development`: variant knowledge lives with the variant](../../development/SKILL.md#core-rules); a second operation on the same family confirms it. | Switch statements |
 | A field set for one phase and reset by hand in another. | Who can read it outside that phase? | Temporary field |
 | An implementation that throws "unsupported" or does nothing for a promised operation. | Must callers know which implementation they hold? | Refused bequest |
 | A reach through objects the caller does not own (`order.customer.account.tier`). | Which question is the caller asking, and who owns the answer? | Message chains, Feature envy |
@@ -78,7 +78,7 @@ invoiced(start, end), overdue(start, end)  →  invoiced(period), overdue(period
 
 | Signal | Evidence worth pursuing | Reason to keep it | First move to compare |
 |---|---|---|---|
-| Switch statements | Adding a supported kind requires rediscovering its rules in unrelated operations. | One decoder or exhaustive decision over a closed set. | [Separate dispatch from policy](techniques.md#conditions). |
+| Switch statements | For an open family, one branch in a consumer is enough. Otherwise: adding a supported kind requires rediscovering its rules in unrelated operations. | One decoder or exhaustive decision over a closed set. | [Separate dispatch from policy](techniques.md#conditions). |
 | Temporary field | A field holds a value only during one phase: a preparatory call sets it and code resets it by hand afterwards, while the field lives as long as its owner. | A named phase owns the field and explicitly limits when it can be read. | [Move the field and its readers into a unit that exists only for that phase](techniques.md#placement), or use a neutral value. |
 | Refused bequest | Callers must know which implementations ignore, reject or weaken a promised operation. | The contract explicitly describes optional capabilities and callers handle absence. | [Push the operation down to the variants that honor it, or delegate instead of inheriting](techniques.md#generalization). |
 | Alternative classes with different interfaces | Several clients translate between different calls for the same operation. | Similar verbs hide different failure, ordering or consistency guarantees. | [Align or adapt calls](techniques.md#interfaces) after comparing behavior. |

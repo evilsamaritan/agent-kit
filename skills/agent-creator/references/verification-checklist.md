@@ -57,4 +57,4 @@
 - [ ] Ignore files and host plugin settings were left untouched.
 - [ ] Non-generated native agent files are never overwritten or pruned.
 - [ ] Removing a composition entry plus `--prune` removes only marked derived targets.
-- [ ] Repository validation exercises a temporary project for all three runtimes.
+- [ ] Repository validation exercises a temporary project for both runtimes (Claude and Codex).

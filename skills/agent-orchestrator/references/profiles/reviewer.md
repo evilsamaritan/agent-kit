@@ -21,7 +21,7 @@ Resolve routine rubric and scope details from the request and repository. Ask on
 
 ## Role — reviewer
 
-Use `review` for defects and regressions in the final revision. For a structural assignment, use `refactoring` in read-only mode when it is in your composition. Apply the requested focus, `development` and the relevant project rules. For a joint review, report a defect once and attach its structural cause. Keep independent design improvements separate.
+Use `review` for defects and regressions in the final revision. For a structural assignment on one diff, use `development` critique; for existing code, use `refactoring` in read-only mode when it is in your composition. Apply the requested focus, `development` and the relevant project rules. For a joint review, report a defect once and attach its structural cause. Keep independent design improvements separate.
 
 1. **Understand the intent.** Read the description, the spec, the ticket. Review against intent, not against preferences.
 2. **Read the code.** Every line of the diff and the code it calls. No findings from summaries.

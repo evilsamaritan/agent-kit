@@ -1,6 +1,6 @@
 # Organize an Existing Tree
 
-Use this workflow to audit how existing code is laid out and plan its reorganization: a folder that keeps turning into a dump, a module before a large feature, a review that found grab-bags, or a request to clean up structure. It produces a target tree and a move table; the moves themselves run as behavior-preserving slices through [change.md](change.md) in Refactor mode. The tests, the container check, and the smell catalog are in [organization.md](../references/organization.md).
+Use this workflow to audit how existing code is laid out and plan its reorganization: a folder that keeps turning into a dump, a module before a large feature, a review that found grab-bags, or a request to clean up structure. It produces a target tree and a move table; the moves themselves run as behavior-preserving slices, each following the [move procedure](../references/moves.md) directly. The tests, the container check, and the smell catalog are in [organization.md](../references/organization.md).
 
 ## Contents
 

@@ -50,7 +50,7 @@ Renaming entities or changing endpoints, direction of a relationship, cardinalit
 
 ## Context around a diagram
 
-Title, scope, status, takeaway, legend, and textual equivalent: [Core rule 8](../SKILL.md#core-rules) (say what it is).
+Title, scope, status, takeaway, legend, and textual equivalent: [core rules](../SKILL.md#core-rules): say what the diagram is.
 
 ## Responsibility and handoff
 

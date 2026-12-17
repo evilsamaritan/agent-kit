@@ -83,7 +83,7 @@ When the line says restructure, do it now: a separate behavior-preserving step, 
 ## 5. Verify
 
 - Run what can be run: tests, type checks, linters, and the changed behavior itself the way its consumer meets it. The zone skill says how in its environment.
-- New logic gets a test that fails when it breaks, and each new or changed test is watched failing once: [test rubric](../../testing/SKILL.md#ai-generated-tests--review-rubric). In a fix, the reproduction is this check.
+- New logic gets a test that fails when it breaks, and each new or changed test is watched failing once (break the behavior, run the test, restore): [test rubric](../../testing/SKILL.md#ai-generated-tests--review-rubric). In a fix, the reproduction is this check.
 - If a family changed, run an [extension trace](trace.md).
 - Read the finished change as a caller using [after writing](../references/readability.md#after-writing). Simplify what you just wrote, recheck affected behavior and review the result against the core rules.
 - For each pattern, cache, or layer the change adds, check its [failure signals](../references/collaboration.md#pattern-failure-signals) and the [anti-pattern table](../../refactoring/references/smells.md#when-several-smells-form-an-anti-pattern).

@@ -1,6 +1,6 @@
 ---
 name: security
-description: "Assess and harden application security. Use for security audits and threat models, OWASP risks, input/output trust, secrets, secure coding, supply chain, SAST/DAST triage, and AI/LLM tool threats."
+description: "Assess and harden application security. Use for security audits and threat models, OWASP risks, input/output trust, secrets, secure coding, supply chain, SAST/DAST triage, and AI/LLM tool threats. Login, sessions, roles and permissions: auth."
 ---
 
 # Application Security

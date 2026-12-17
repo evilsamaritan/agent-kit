@@ -15,7 +15,7 @@ When invoked with an argument, `change`, `critique`, `trace`, or `organize` sele
 | Intent | Route |
 |---|---|
 | `change` — build, fix (reproduce first) or migrate code | [change.md](workflows/change.md) |
-| Diagnose code smells, compare simplifications or perform a behavior-preserving refactor | [refactoring](../refactoring/SKILL.md) |
+| Diagnose code smells, compare simplifications or perform a behavior-preserving refactor that is the task itself (a restructuring done to make a requested change stays in `change`) | [refactoring](../refactoring/SKILL.md) |
 | Find bugs, regressions or missing failure coverage | [review](../review/SKILL.md) |
 | `critique` — judge the structure of one diff or proposed fix | [critique.md](workflows/critique.md) |
 | `trace` — check whether a family of variants is open by tracing one more member | [trace.md](workflows/trace.md) |
@@ -36,7 +36,7 @@ When invoked with an argument, `change`, `critique`, `trace`, or `organize` sele
 
 ## Core rules
 
-These hold in code that a change adds or modifies. A violation there is a defect, whatever the local convention.
+These hold in code that a change adds or modifies; for rule 7, code that adds or extends a declaration (an edit inside an existing body is not extending it: [how far a change restructures](references/organization.md#how-far-a-change-restructures)). A violation there is a defect, whatever the local convention. A rule yields only to a recorded exception: the rule, the reason and the condition that ends it, marked where it applies ([marking a kept limit](references/proportion.md#marking-a-kept-limit-or-decision)). A recorded exception is a note in review, not a blocker.
 
 1. **Knowledge about a variant of an open family lives with that variant.** Outside construction and decoding, code does not branch on a variant's type to decide what the variant means, does, shows, or saves.
 2. **Dispatch over a family is exhaustive or polymorphic.** No silent default: no `else return null`, no fallback value, no `default:` that hides a member the code forgot.
@@ -113,7 +113,7 @@ Apply the [readability checks](references/readability.md) before introducing new
 - **Decide, remember, act.** Keep policy, state and mechanism apart. A unit has one reason to change and a name without "and"; wiring code contains no decisions; every unit of one kind is built in one form. Pass in what varies, has a lifecycle, performs I/O or must be controlled by tests; import stable pure helpers directly. Depth: [units.md](references/units.md).
 - **State and lifetime.** One state value with explicit transitions instead of several booleans; operations (`submitOrder`) instead of open mutation. Every resource and piece of async work has an owner whose end cancels and releases it; partial startup releases what it acquired. For overlapping operations, shared resources or independent readers: [state-and-effects.md](references/state-and-effects.md).
 - **Errors.** Validate at trust and semantic boundaries; inside, rely on the contract you checked. Translate errors where one model meets another, success and failure semantics included. Do not add retries, delays or guards where the real problem is ordering, lifecycle or ownership.
-- **Patterns.** Start with direct calls and plain functions. Add a pattern (decorator, strategy, adapter, pipeline, state machine, command, events) only for a named force: what varies, who selects it, how order, errors and cancellation compose. Before adding a factory, registry, strategy, observer or wrapper, find it in refactoring's [alternatives](../refactoring/references/alternatives.md) and try the simpler shape it names; keep the pattern only when that shape fails for a case you can name. Placing a variant's knowledge with the variant needs no such case. Patterns that coordinate owners across modules belong to `architecture`. Depth: [collaboration.md](references/collaboration.md).
+- **Patterns.** Start with direct calls and plain functions. Add a pattern (decorator, strategy, adapter, pipeline, state machine, command, events) only for a named force: what varies, who selects it, how order, errors and cancellation compose. Before adding a factory, strategy, observer, decorator, adapter or proxy, find it in refactoring's [alternatives](../refactoring/references/alternatives.md) and try the simpler shape it names; keep the pattern only when that shape fails for a case you can name. Placing a variant's knowledge with the variant, and registering each variant once at the composition root, needs no such case ([variation.md](references/variation.md)). Patterns that coordinate owners across modules belong to `architecture`. Depth: [collaboration.md](references/collaboration.md).
 - **Organization.** Every placement, from a function in a class to a folder in a package, answers one question: which concept is this about? Group by concept first, kind second; buckets (`utils`, `helpers`, `common`, `misc`, `shared`, `types`) are not homes. Meaning splits a file or folder, never its size. Levels fixed by an adopted framework stay. Depth: [organization.md](references/organization.md).
 - **Names.** Take names from the domain; one term, one meaning. `Manager`, `Helper`, `Utils` name a location, not a concept; two types of one concept are named by their roles; error codes, events and settings carry their family's marker. Comments default to none: [names.md](references/names.md), [comments](references/readability.md#comments).
 - **Refactoring.** A relocation the task needs follows [the move procedure](references/moves.md). A larger design problem or a choice between transformations goes to [refactoring](../refactoring/SKILL.md). Author check on every change: read your diff against refactoring's [smell cues](../refactoring/references/smells.md#cues-in-a-diff) and act only on the evidence the matching row asks for.
@@ -168,6 +168,8 @@ Follow the codebase's conventions. A local pattern that breaks a core rule is no
 - **Principle as alibi** — answering a structural finding with a quoted principle instead of tracing the next change.
 
 ## Related Knowledge
+
+A link into another skill applies when that skill is in your composition or available on demand; otherwise follow the sentence that carries the link.
 
 - `architecture` — boundaries between modules and services, application styles, system design, ADRs, views
 - `testing` — test strategy, test doubles, regression and property tests

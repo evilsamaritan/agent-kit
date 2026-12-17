@@ -77,7 +77,7 @@ Compare every top-level key with the field table in `best-practices.md` ("Frontm
 | ID | Severity | Check | Fix |
 |----|----------|-------|-----|
 | B1 | CRITICAL | `SKILL.md` exists in skill directory | Create SKILL.md — skill is non-functional without it |
-| B2 | WARNING | `SKILL.md` size: soft target 500 lines, ceiling ~550. Over 550 indicates extraction needed. | Extract sections to workflows/ or references/ files |
+| B2 | WARNING | `SKILL.md` size: soft target 500 lines, ceiling ~550. Over 550 indicates extraction needed; the kit's repository validator fails a kit skill over 550. | Extract sections to workflows/ or references/ files |
 | B3 | WARNING | Supporting files are in correct directories: procedures in `workflows/`, docs in `references/`, code in `scripts/`, output files in `assets/` | Move files to appropriate directories |
 | B4 | WARNING | No unreferenced files (each sub-file is linked from SKILL.md) | Add links or remove unused files |
 | B5 | SUGGESTION | Has `## Purpose` section only if it expands on `description`. Always optional. Omit if it would repeat frontmatter. Intro text after `# Heading` follows the same rule. | Add Purpose only when it adds scope, constraints, or context not in description. Remove if it duplicates. Same for intro text. |
@@ -155,7 +155,7 @@ Search each reference for links to siblings. A pointer is fine; flag a step that
 |----|----------|-------|-----|
 | C1 | WARNING | No filler phrases present | Remove: "It's important to", "Please note that", "Make sure to", "Keep in mind that", "Remember to", "You should", "It is recommended" |
 | C2 | WARNING | Code examples use real patterns (not placeholder `foo/bar`) | Replace with actual project paths/commands |
-| C3 | WARNING | Procedure steps are numbered, not bulleted | Convert bullet procedures to numbered steps |
+| C3 | WARNING | Ordered procedure steps are numbered, not bulleted; judgment work is exempt (B10) | Convert bullet procedures to numbered steps |
 | C4 | WARNING | Decision points use explicit if/then or options | Add "If X → do Y. If Z → do W." structure |
 | C5 | WARNING | Commands that fail in non-obvious ways list the failure and the fix | Add the failure and its fix; skip causes the model already knows |
 | C11 | WARNING | Code naming patterns use rule + examples, not `<Placeholder>` or `{Placeholder}` templates | Extract naming convention to `## Naming` section with rule + `e.g.,` examples. Use concrete names in code blocks. See best-practices.md "Code Pattern Notation". |

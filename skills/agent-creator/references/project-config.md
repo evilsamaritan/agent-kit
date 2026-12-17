@@ -163,7 +163,7 @@ Descriptions are required and distinct when a profile has several project instan
       "name": "ox-reviewer",
       "profile": "reviewer",
       "description": "Adversarial review of the uncommitted diff against the normative docs; read-only.",
-      "skills": ["development", "rust", "ox-review-protocol"],
+      "skills": ["development", "review", "rust", "ox-review-protocol"],
       "runtimes": ["claude"],
       "claude": { "tools": ["Read", "Grep", "Glob", "Bash", "Skill"] },
       "instructions": [
